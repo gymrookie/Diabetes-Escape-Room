@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diabetes Escape Room — Multiplayer Nursing Edition</title>
+<style>
+/* ── TOKENS ─────────────────────────────────────── */
+:root {
+  --bg:       #0a0f0d;
+  --bg2:      #112318;
+  --bg3:      #1a3a26;
+  --bg4:      #0f1f17;
+  --border:   #1e4030;
+  --border2:  #2a5540;
+  --green:    #00d97e;
+  --green-dim:#002a18;
+  --green2:   #00b865;
+  --red:      #ff6b35;
+  --red-dim:  #3d1508;
+  --blue:     #3b82f6;
+  --blue-dim: #0e1f3d;
+  --amber:    #fbbf24;
+  --amber-dim:#2d1e04;
+  --purple:   #a78bfa;
+  --purple-dim:#1a1040;
+  --pink:     #f472b6;
+  --teal:     #2dd4bf;
+  --text:     #e5e7eb;
+  --text2:    #9ca3af;
+  --text3:    #4b5563;
+  --mono:     'Courier New', monospace;
+  --r:        10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+/* ── SCREENS ────────────────────────────────────── */
+.screen { display: none; min-height: 100vh; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* ── LOBBY ──────────────────────────────────────── */
+#lobby {
+  align-items: center; justify-content: center; padding: 2rem;
+  background: radial-gradient(ellipse at 50% -10%, #0d3322 0%, #0a0f0d 65%);
+}
+.logo-area { text-align: center; margin-bottom: 2.5rem; }
+.logo-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--green-dim); border: 1px solid var(--green);
+  color: var(--green); border-radius: 20px; padding: 4px 16px;
+  font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 1.25rem;
+}
+.logo-eyebrow::before { content: ''; width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+.logo-title {
+  font-size: clamp(2.2rem, 6vw, 4rem); font-weight: 800;
+  letter-spacing: -2px; line-height: 1.05;
+  background: linear-gradient(135deg, #00d97e 0%, #3b82f6 50%, #fbbf24 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.logo-sub { color: var(--text2); font-size: 14px; margin-top: 8px; letter-spacing: .5px; }
+
+/* Glucose monitor decoration */
+.monitor-strip {
+  width: 100%; max-width: 360px; height: 48px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; margin: 1.25rem auto;
+  display: flex; align-items: center; padding: 0 12px; gap: 6px;
+}
+.monitor-label { font-size: 10px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+.monitor-wave { flex: 1; height: 28px; }
+
+/* Lobby cards */
+.lobby-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 560px; width: 100%; }
+@media(max-width:540px){ .lobby-cards { grid-template-columns: 1fr; } }
+.lobby-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.75rem 1.5rem; cursor: pointer;
+  transition: all .2s; text-align: center;
+}
+.lobby-card:hover { border-color: var(--green); transform: translateY(-3px); background: var(--bg3); }
+.lobby-card .lc-icon { font-size: 2.5rem; margin-bottom: .75rem; }
+.lobby-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: .35rem; }
+.lobby-card p { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+/* Form elements */
+.form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 1rem; }
+.form-label { font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+.form-input {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 11px 14px; font-size: 15px; color: var(--text);
+  width: 100%; transition: border-color .15s;
+}
+.form-input:focus { outline: none; border-color: var(--green); }
+.form-input.code-input {
+  font-family: var(--mono); font-size: 2rem; font-weight: 700;
+  text-align: center; letter-spacing: 8px; text-transform: uppercase;
+  color: var(--green);
+}
+
+/* Buttons */
+.btn { border: none; border-radius: 8px; padding: 12px 24px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all .15s; }
+.btn-primary { background: var(--green); color: #000; }
+.btn-primary:hover { background: var(--green2); }
+.btn-primary:active { transform: scale(.98); }
+.btn-secondary { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); }
+.btn-secondary:hover { background: #223830; }
+.btn-danger { background: var(--red-dim); border: 1px solid var(--red); color: var(--red); }
+.btn-amber { background: var(--amber-dim); border: 1px solid var(--amber); color: var(--amber); }
+.btn-full { width: 100%; }
+.btn-sm { padding: 7px 16px; font-size: 13px; }
+
+/* Sheet / Panel */
+.panel {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.75rem; max-width: 480px; width: 100%;
+}
+.panel-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 10px; }
+.panel-title span { opacity: .6; }
+
+/* ── WAITING ROOM ────────────────────────────────── */
+#waiting { background: var(--bg4); }
+.wait-header {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: .875rem 1.5rem; display: flex; align-items: center;
+  justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.wait-header h2 { font-size: 1rem; font-weight: 700; }
+.room-code-pill {
+  background: var(--green-dim); border: 1px solid var(--green);
+  color: var(--green); border-radius: 8px; padding: 6px 16px;
+  font-family: var(--mono); font-size: 1.25rem; font-weight: 700;
+  letter-spacing: 4px;
+}
+.wait-body { flex: 1; padding: 2rem; max-width: 700px; margin: 0 auto; width: 100%; }
+.wait-info {
+  background: var(--green-dim); border: 1px solid var(--green);
+  border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.75rem;
+  font-size: 13px; color: var(--green); line-height: 1.6;
+}
+.players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 1.75rem; }
+.player-slot {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1rem; text-align: center;
+}
+.player-slot.filled { border-color: var(--green); background: var(--bg3); }
+.player-slot.empty { opacity: .4; }
+.player-avatar { font-size: 1.75rem; margin-bottom: 6px; }
+.player-name { font-size: 13px; font-weight: 600; }
+.player-badge { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.player-badge.host { color: var(--amber); }
+
+/* ── GAME SCREEN ─────────────────────────────────── */
+#game { background: var(--bg); }
+
+/* Monitor-style top bar */
+.game-topbar {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: .5rem 1.5rem; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.gametop-room { font-size: 11px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+.gametop-title { font-size: .9rem; font-weight: 700; flex: 1; }
+.hearts-display { display: flex; gap: 3px; font-size: 16px; }
+.vital-chip {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 10px; font-size: 11px;
+  font-family: var(--mono); display: flex; align-items: center; gap: 5px;
+}
+.vital-chip .vc-label { color: var(--text3); }
+.vital-chip .vc-val { color: var(--green); font-weight: 700; }
+
+/* Player scoreboard strip */
+.scoreboard-strip {
+  background: var(--bg4); border-bottom: 1px solid var(--border);
+  padding: .5rem 1.5rem; display: flex; gap: 10px; overflow-x: auto;
+  scrollbar-width: none;
+}
+.scoreboard-strip::-webkit-scrollbar { display: none; }
+.sb-player {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 12px; display: flex;
+  align-items: center; gap: 8px; white-space: nowrap; min-width: 120px;
+  transition: border-color .3s;
+}
+.sb-player.me { border-color: var(--green); }
+.sb-player.answered { border-color: var(--amber); }
+.sb-player.correct { border-color: var(--green); animation: flash-green .5s; }
+.sb-player.wrong { border-color: var(--red); }
+@keyframes flash-green { 0%{background:#003319} 100%{background:var(--bg2)} }
+.sb-avatar { font-size: 1.1rem; }
+.sb-info { display: flex; flex-direction: column; gap: 1px; }
+.sb-name { font-size: 12px; font-weight: 600; }
+.sb-score { font-size: 11px; font-family: var(--mono); color: var(--amber); }
+
+/* Room list */
+.game-body { flex: 1; padding: 1.5rem; max-width: 860px; margin: 0 auto; width: 100%; }
+.room-grid-game { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+
+.rcard {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.25rem; cursor: pointer;
+  transition: all .2s; position: relative; overflow: hidden;
+}
+.rcard::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.rcard.t1::before { background: var(--blue); }
+.rcard.t2::before { background: var(--green); }
+.rcard.hypo::before { background: var(--amber); }
+.rcard.hyper::before { background: var(--red); }
+.rcard.insulin::before { background: var(--purple); }
+.rcard.oral::before { background: var(--pink); }
+.rcard.complications::before { background: var(--teal); }
+.rcard.wbased::before { background: var(--amber); }
+.rcard:hover:not(.locked) { transform: translateY(-3px); border-color: var(--border2); }
+.rcard.completed { border-color: #1a6640; background: var(--bg3); }
+.rcard.locked { opacity: .45; cursor: not-allowed; }
+.rcard-eye { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+.t1 .rcard-eye { color: var(--blue); }
+.t2 .rcard-eye { color: var(--green); }
+.hypo .rcard-eye { color: var(--amber); }
+.hyper .rcard-eye { color: var(--red); }
+.insulin .rcard-eye { color: var(--purple); }
+.oral .rcard-eye { color: var(--pink); }
+.complications .rcard-eye { color: var(--teal); }
+.wbased .rcard-eye { color: var(--amber); }
+.rcard-name { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+.rcard-desc { font-size: 12px; color: var(--text2); line-height: 1.45; margin-bottom: .75rem; }
+.rcard-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text3); }
+.rcard-status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+.rs-open { background: var(--blue-dim); color: var(--blue); }
+.rs-done { background: var(--green-dim); color: var(--green); }
+.rs-locked { background: #1a2020; color: var(--text3); }
+
+/* Hub note */
+.hub-note {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+  font-size: 13px; color: var(--text2); line-height: 1.6;
+}
+.hub-note strong { color: var(--text); }
+
+/* ── QUESTION SCREEN ─────────────────────────────── */
+#qscreen { background: var(--bg); }
+.q-header {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: .875rem 1.5rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+}
+.q-header-info { flex: 1; }
+.q-header-info h2 { font-size: .95rem; font-weight: 700; }
+.q-header-info p { font-size: 12px; color: var(--text2); }
+.progress-dots { display: flex; gap: 6px; }
+.pdot { width: 8px; height: 8px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border); transition: all .2s; }
+.pdot.done { background: var(--green); border-color: var(--green); }
+.pdot.active { background: var(--blue); border-color: var(--blue); width: 20px; border-radius: 4px; }
+
+.q-body { flex: 1; padding: 1.5rem; max-width: 780px; margin: 0 auto; width: 100%; }
+
+/* Multiplayer "who answered" badge */
+.answered-tracker {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: .5rem 1rem; margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text2);
+}
+.at-pip { width: 8px; height: 8px; border-radius: 50%; background: var(--text3); }
+.at-pip.answered { background: var(--green); }
+
+.q-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.75rem; margin-bottom: 1rem;
+}
+.q-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.q-num-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+.q-pts-badge {
+  background: var(--amber-dim); color: var(--amber);
+  font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+}
+.q-scenario {
+  background: var(--bg3); border-left: 3px solid var(--green);
+  border-radius: 0 8px 8px 0; padding: .875rem 1.125rem;
+  margin-bottom: 1.125rem; font-size: 13.5px; color: var(--text2); line-height: 1.6;
+}
+.q-text { font-size: 1rem; line-height: 1.6; margin-bottom: 1.25rem; color: var(--text); font-weight: 500; }
+.opts { display: grid; gap: 8px; }
+.opt-btn {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: .875rem 1.125rem; cursor: pointer;
+  font-size: 13.5px; color: var(--text); text-align: left;
+  transition: all .15s; line-height: 1.5; display: flex; gap: 10px; align-items: flex-start;
+}
+.opt-btn:hover:not(:disabled) { background: #1e3a2a; border-color: var(--border2); }
+.opt-btn.correct { background: var(--green-dim)!important; border-color: var(--green)!important; color: var(--green)!important; }
+.opt-btn.wrong { background: var(--red-dim)!important; border-color: var(--red)!important; color: var(--red)!important; }
+.opt-btn:disabled { cursor: not-allowed; }
+.opt-letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; border-radius: 50%;
+  background: var(--bg4); border: 1px solid var(--border);
+  font-size: 11px; font-weight: 700; margin-top: 1px; flex-shrink: 0;
+}
+
+/* Dosage block */
+.formula-block {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: .875rem 1.125rem; margin-bottom: 1.125rem;
+  font-family: var(--mono); font-size: 12.5px; color: var(--amber); line-height: 2;
+}
+.formula-block strong { color: var(--text); font-family: inherit; }
+.dosage-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: .875rem; }
+.dosage-inp {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 10px 14px; font-size: 1rem;
+  color: var(--text); width: 140px; font-family: var(--mono);
+}
+.dosage-inp:focus { outline: none; border-color: var(--green); }
+.dosage-unit { font-size: 13px; color: var(--text2); }
+.btn-submit-dose {
+  background: var(--green-dim); color: var(--green);
+  border: 1px solid var(--green); border-radius: 8px;
+  padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: all .15s;
+}
+.btn-submit-dose:hover { background: #003d1c; }
+
+.feedback-box {
+  border-radius: 8px; padding: .875rem 1.125rem;
+  font-size: 13.5px; line-height: 1.6; margin-top: .875rem;
+}
+.fb-correct { background: var(--green-dim); border: 1px solid var(--green); color: #6ee7a8; }
+.fb-wrong { background: var(--red-dim); border: 1px solid var(--red); color: #fca592; }
+
+/* First-correct badge */
+.first-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--amber-dim); border: 1px solid var(--amber);
+  color: var(--amber); border-radius: 20px; padding: 3px 12px;
+  font-size: 12px; font-weight: 700; margin-top: .5rem;
+}
+
+.btn-next-q {
+  background: linear-gradient(135deg, #00522e, #1e3a8a);
+  color: #fff; border: none; border-radius: 8px;
+  padding: 12px 28px; font-size: 15px; font-weight: 700;
+  cursor: pointer; display: none; margin-top: .875rem;
+  transition: opacity .2s;
+}
+.btn-next-q.vis { display: inline-block; }
+.btn-next-q:hover { opacity: .85; }
+
+/* ── ROOM COMPLETE ────────────────────────────────── */
+#rcomplete { background: var(--bg); align-items: center; justify-content: center; padding: 2rem; text-align: center; }
+.rc-icon { font-size: 4rem; margin-bottom: 1rem; }
+.rc-title { font-size: 2rem; font-weight: 800; margin-bottom: .5rem; }
+.rc-sub { color: var(--text2); max-width: 420px; line-height: 1.6; margin-bottom: 1.75rem; }
+.rc-scores {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px; max-width: 520px; width: 100%; margin-bottom: 1.75rem;
+}
+.rc-player-score {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1rem; text-align: center;
+}
+.rc-player-score.winner { border-color: var(--amber); }
+.rc-ps-name { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+.rc-ps-val { font-size: 1.5rem; font-weight: 800; color: var(--amber); font-family: var(--mono); }
+.keyfacts-box {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.5rem; text-align: left;
+  max-width: 560px; width: 100%; margin-bottom: 1.75rem;
+}
+.kf-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text2); margin-bottom: .875rem; font-weight: 600; }
+.kf-list { list-style: none; display: grid; gap: 6px; }
+.kf-list li { font-size: 13px; color: var(--text2); padding-left: 18px; position: relative; line-height: 1.5; }
+.kf-list li::before { content: '→'; position: absolute; left: 0; color: var(--green); font-size: 11px; }
+
+/* ── FINAL ───────────────────────────────────────── */
+#final { background: radial-gradient(ellipse at 50% 30%, #0d3322 0%, #0a0f0d 70%); align-items: center; justify-content: center; padding: 2rem; text-align: center; }
+.final-trophy { font-size: 5rem; margin-bottom: 1rem; }
+.final-h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; letter-spacing: -2px; margin-bottom: .5rem; }
+.cert-card {
+  background: var(--bg2); border: 2px solid var(--amber);
+  border-radius: 16px; padding: 2rem 3rem; max-width: 480px;
+  width: 100%; margin: 1.5rem auto;
+}
+.cert-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--amber); margin-bottom: .5rem; }
+.podium-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px; max-width: 560px; width: 100%; margin: 1.5rem auto;
+}
+.podium-item { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+.podium-rank { font-size: 1.5rem; }
+.podium-name { font-size: 12px; color: var(--text2); margin: 4px 0; }
+.podium-score { font-size: 1.25rem; font-weight: 800; color: var(--amber); font-family: var(--mono); }
+.btn-group { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 1rem; }
+
+/* ── ANSWER SHEET ────────────────────────────────── */
+#answersheet { background: var(--bg); }
+.as-header {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: .875rem 1.5rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+}
+.as-body { flex: 1; padding: 1.5rem; max-width: 900px; margin: 0 auto; width: 100%; }
+.as-tab-bar {
+  display: flex; gap: 0; border-bottom: 1px solid var(--border);
+  margin-bottom: 1.5rem; overflow-x: auto; scrollbar-width: none;
+}
+.as-tab-bar::-webkit-scrollbar { display: none; }
+.as-tab {
+  background: transparent; border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text2); padding: 9px 16px; font-size: 13px;
+  cursor: pointer; white-space: nowrap; transition: all .15s;
+}
+.as-tab.active { color: var(--green); border-bottom-color: var(--green); }
+.as-q-item {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 12px;
+  page-break-inside: avoid; break-inside: avoid;
+}
+.as-q-meta { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.as-q-scenario { background: var(--bg3); border-left: 3px solid var(--green); padding: .625rem .875rem; border-radius: 0 6px 6px 0; font-size: 13px; color: var(--text2); margin-bottom: 8px; line-height: 1.5; }
+.as-q-text { font-size: 14px; color: var(--text); font-weight: 500; margin-bottom: 10px; line-height: 1.5; }
+.as-opts-list { list-style: none; display: grid; gap: 4px; margin-bottom: 10px; }
+.as-opts-list li { font-size: 13px; color: var(--text2); padding-left: 20px; position: relative; line-height: 1.45; }
+.as-opts-list li.correct { color: var(--green); font-weight: 600; }
+.as-opts-list li::before { content: '○'; position: absolute; left: 0; font-size: 11px; }
+.as-opts-list li.correct::before { content: '●'; color: var(--green); }
+.as-formula-block { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: .625rem .875rem; font-family: var(--mono); font-size: 12px; color: var(--amber); margin-bottom: 8px; line-height: 1.8; }
+.as-answer-box { background: var(--green-dim); border: 1px solid var(--green); border-radius: 6px; padding: .625rem .875rem; font-size: 13px; color: var(--green); margin-bottom: 8px; font-weight: 700; }
+.as-rationale { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: .625rem .875rem; font-size: 13px; color: var(--text2); line-height: 1.6; }
+.as-section-header {
+  font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;
+  padding-bottom: .5rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.as-keyfacts { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; }
+.as-keyfacts h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text2); margin-bottom: .75rem; }
+.as-keyfacts ul { list-style: none; display: grid; gap: 5px; }
+.as-keyfacts li { font-size: 13px; color: var(--text2); padding-left: 18px; position: relative; line-height: 1.45; }
+.as-keyfacts li::before { content: '→'; position: absolute; left: 0; color: var(--green); font-size: 11px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: .75rem 1.25rem; font-size: 14px; font-weight: 600;
+  transition: transform .35s ease; z-index: 999; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.green { border-color: var(--green); color: var(--green); }
+.toast.red { border-color: var(--red); color: var(--red); }
+.toast.amber { border-color: var(--amber); color: var(--amber); }
+
+/* Loading overlay */
+.loading-overlay {
+  position: fixed; inset: 0; background: rgba(10,15,13,.85);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; display: none;
+}
+.loading-overlay.show { display: flex; }
+.spinner { width: 36px; height: 36px; border: 3px solid var(--bg3); border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Misc */
+.divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.tag-blue { background: var(--blue-dim); color: var(--blue); }
+.tag-green { background: var(--green-dim); color: var(--green); }
+.tag-amber { background: var(--amber-dim); color: var(--amber); }
+
+@media(max-width:600px) {
+  .wait-body, .game-body, .q-body, .as-body { padding: 1rem; }
+  .q-card { padding: 1.25rem; }
+}
+@media print {
+  body { background: #fff; color: #000; }
+  .screen { display: none !important; }
+  #answersheet { display: block !important; min-height: unset; }
+  .as-header button, .as-tab-bar { display: none; }
+  .as-q-item { border: 1px solid #ccc; }
+  .as-answer-box { background: #e6f4ea; color: #1a5c30; border-color: #4caf50; }
+  .as-rationale { background: #f5f5f5; color: #333; }
+  .as-formula-block { background: #fdf8e8; color: #7a5900; }
+  .as-q-scenario { background: #f5f5f5; color: #555; }
+}
+</style>
+</head>
+<body>
+
+<!-- SVG wave defs -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="waveClip"><rect width="320" height="28"/></clipPath>
+  </defs>
+</svg>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+<!-- LOADING -->
+<div class="loading-overlay" id="loading"><div class="spinner"></div></div>
+
+<!-- ═══════════════════════════════════════════════════
+     LOBBY
+═══════════════════════════════════════════════════ -->
+<div id="lobby" class="screen active">
+  <div class="logo-area">
+    <div class="logo-eyebrow">Multiplayer Nursing Education</div>
+    <div class="logo-title">Diabetes<br>Escape Room</div>
+    <div class="logo-sub">Type 1 · Type 2 · Hypoglycemia · Hyperglycemia · Dosage Calculations</div>
+
+    <!-- Fake ECG / glucose monitor decoration -->
+    <div class="monitor-strip">
+      <span class="monitor-label">BGL</span>
+      <svg class="monitor-wave" viewBox="0 0 300 28" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+        <polyline fill="none" stroke="#00d97e" stroke-width="1.5"
+          points="0,14 20,14 30,4 40,24 50,14 70,14 80,14 90,4 100,24 110,14 140,14 150,4 160,24 170,14 200,14 210,4 220,24 230,14 260,14 270,4 280,24 290,14 300,14">
+          <animateTransform attributeName="transform" type="translate" from="0,0" to="-80,0" dur="2.5s" repeatCount="indefinite"/>
+        </polyline>
+        <polyline fill="none" stroke="#00d97e" stroke-width="1.5"
+          points="80,14 100,14 110,4 120,24 130,14 150,14 160,14 170,4 180,24 190,14 220,14 230,4 240,24 250,14 280,14 290,4 300,24 310,14 340,14 350,4 360,24 370,14 380,14">
+          <animateTransform attributeName="transform" type="translate" from="0,0" to="-80,0" dur="2.5s" repeatCount="indefinite"/>
+        </polyline>
+      </svg>
+      <span class="monitor-label" style="color: var(--green); font-weight:700;" id="monitor-val">98</span>
+    </div>
+  </div>
+
+  <div class="lobby-cards">
+    <div class="lobby-card" onclick="showCreatePanel()">
+      <div class="lc-icon">🏥</div>
+      <h3>Create Room</h3>
+      <p>Start a new game session. Share the room code with teammates.</p>
+    </div>
+    <div class="lobby-card" onclick="showJoinPanel()">
+      <div class="lc-icon">🔗</div>
+      <h3>Join Room</h3>
+      <p>Enter a 4-letter code to join an active game session.</p>
+    </div>
+    <div class="lobby-card" onclick="openAnswerSheet(null)">
+      <div class="lc-icon">📋</div>
+      <h3>Answer Sheet</h3>
+      <p>Study all questions, answers, and clinical rationales.</p>
+    </div>
+    <div class="lobby-card" onclick="showSoloPanel()">
+      <div class="lc-icon">👤</div>
+      <h3>Solo Practice</h3>
+      <p>Play through all rooms alone for individual study.</p>
+    </div>
+  </div>
+
+  <!-- CREATE PANEL -->
+  <div class="panel" id="create-panel" style="display:none; margin-top:1.5rem;">
+    <div class="panel-title">🏥 Create Room <span style="font-weight:400; font-size:.9rem;">— Host Setup</span></div>
+    <div class="form-group">
+      <label class="form-label">Your Name</label>
+      <input class="form-input" id="create-name" placeholder="e.g. Nurse Rivera" maxlength="20"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Team Name <span style="color:var(--text3)">(optional)</span></label>
+      <input class="form-input" id="create-team" placeholder="e.g. Night Shift Squad"/>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-primary btn-full" onclick="createRoom()">Create Room →</button>
+      <button class="btn btn-secondary" onclick="hidePanels()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- JOIN PANEL -->
+  <div class="panel" id="join-panel" style="display:none; margin-top:1.5rem;">
+    <div class="panel-title">🔗 Join Room</div>
+    <div class="form-group">
+      <label class="form-label">Your Name</label>
+      <input class="form-input" id="join-name" placeholder="e.g. Nurse Chen" maxlength="20"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Room Code</label>
+      <input class="form-input code-input" id="join-code" placeholder="ABCD" maxlength="4"/>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-primary btn-full" onclick="joinRoom()">Join →</button>
+      <button class="btn btn-secondary" onclick="hidePanels()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- SOLO PANEL -->
+  <div class="panel" id="solo-panel" style="display:none; margin-top:1.5rem;">
+    <div class="panel-title">👤 Solo Practice</div>
+    <div class="form-group">
+      <label class="form-label">Your Name</label>
+      <input class="form-input" id="solo-name" placeholder="Your name" maxlength="20"/>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-primary btn-full" onclick="startSolo()">Start Solo →</button>
+      <button class="btn btn-secondary" onclick="hidePanels()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     WAITING ROOM
+═══════════════════════════════════════════════════ -->
+<div id="waiting" class="screen">
+  <div class="wait-header">
+    <h2 id="wait-title">Waiting Room</h2>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span style="font-size:12px; color:var(--text2);">Room Code:</span>
+      <div class="room-code-pill" id="wait-code">----</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-sm btn-secondary" onclick="copyCode()">📋 Copy Code</button>
+      <button class="btn btn-sm btn-danger" onclick="goLobby()">Leave</button>
+    </div>
+  </div>
+  <div class="wait-body">
+    <div class="wait-info">
+      📢 Share the room code above with your teammates. When everyone has joined, the <strong>host</strong> can start the game. Up to 6 players can join. Players see the same questions simultaneously — first to answer correctly earns <strong>full points</strong>, others earn <strong>partial points</strong>.
+    </div>
+    <div style="font-size:13px; color:var(--text2); margin-bottom:.875rem;">Players (<span id="player-count">0</span>/6):</div>
+    <div class="players-grid" id="players-grid"></div>
+    <div id="start-btn-area"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     GAME (HUB)
+═══════════════════════════════════════════════════ -->
+<div id="game" class="screen">
+  <div class="game-topbar">
+    <span class="gametop-room" id="game-room-label">ROOM ----</span>
+    <span class="gametop-title" id="game-team-label">Diabetes Escape Room</span>
+    <div class="vital-chip"><span class="vc-label">HEARTS</span><span class="vc-val" id="top-hearts">❤️❤️❤️</span></div>
+    <div class="vital-chip"><span class="vc-label">SCORE</span><span class="vc-val" id="top-score">0</span></div>
+    <button class="btn btn-sm btn-secondary" onclick="openAnswerSheet(null)" style="margin-left:auto;">📋 Answers</button>
+  </div>
+  <div class="scoreboard-strip" id="scoreboard-strip"></div>
+  <div class="game-body">
+    <div class="hub-note"><strong>Collaborative mode:</strong> All teammates see the same question at the same time. First correct answer earns full points; later correct answers earn 50% points. Wrong answers cost a shared team heart — keep your 3 hearts to complete each room!</div>
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+      <div style="font-size:1rem; font-weight:700;">🗺 Select a Room</div>
+      <div style="font-size:12px; color:var(--text2);">Rooms unlock sequentially</div>
+    </div>
+    <div class="room-grid-game" id="room-grid-game"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     QUESTION SCREEN
+═══════════════════════════════════════════════════ -->
+<div id="qscreen" class="screen">
+  <div class="q-header">
+    <button class="btn btn-sm btn-secondary" onclick="backToHub()">← Hub</button>
+    <div class="q-header-info">
+      <h2 id="q-room-name">Room Name</h2>
+      <p id="q-room-sub">Subtitle</p>
+    </div>
+    <div class="hearts-display" id="q-hearts"></div>
+    <div class="progress-dots" id="q-dots"></div>
+  </div>
+  <!-- Live answered tracker -->
+  <div class="answered-tracker" id="answered-tracker">
+    <span style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text3);">Answered:</span>
+  </div>
+  <div class="q-body">
+    <div id="q-area"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     ROOM COMPLETE
+═══════════════════════════════════════════════════ -->
+<div id="rcomplete" class="screen">
+  <div class="rc-icon">🔓</div>
+  <div class="rc-title">Room Cleared!</div>
+  <div class="rc-sub" id="rc-sub">You've completed this clinical challenge together.</div>
+  <div class="rc-scores" id="rc-scores"></div>
+  <div class="keyfacts-box" id="kf-box"></div>
+  <div class="btn-group">
+    <button class="btn btn-secondary" onclick="backToHub()">← Back to Hub</button>
+    <button class="btn btn-primary" id="btn-next-room" onclick="goNextRoom()">Next Room →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     FINAL
+═══════════════════════════════════════════════════ -->
+<div id="final" class="screen">
+  <div class="final-trophy">🏆</div>
+  <div class="final-h1">Escaped!</div>
+  <p style="color:var(--text2); max-width:480px; margin: 0 auto .5rem; font-size:14px; line-height:1.6;">Your team has demonstrated mastery across all diabetes topics. Certificate earned.</p>
+  <div class="cert-card">
+    <div class="cert-label">🎓 Diabetes Specialist Certificate</div>
+    <div class="podium-grid" id="final-podium" style="margin: 1rem 0 0;"></div>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-secondary" onclick="openAnswerSheet(null)">📋 Study Sheet</button>
+    <button class="btn btn-primary" onclick="goLobby()">Play Again</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     ANSWER SHEET
+═══════════════════════════════════════════════════ -->
+<div id="answersheet" class="screen">
+  <div class="as-header">
+    <button class="btn btn-sm btn-secondary" onclick="closeAnswerSheet()">← Back</button>
+    <div style="flex:1;">
+      <div style="font-size:1rem; font-weight:700;">📋 Diabetes Escape Room — Answer Sheet</div>
+      <div style="font-size:12px; color:var(--text2);">Full questions, answers & clinical rationales for self-study</div>
+    </div>
+    <button class="btn btn-sm btn-amber" onclick="window.print()">🖨️ Print / PDF</button>
+  </div>
+  <div class="as-body">
+    <div class="as-tab-bar" id="as-tabs"></div>
+    <div id="as-content"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  ROOM DATA
+// ═══════════════════════════════════════════════════════
+const ROOMS = [
+{
+  id:'t1', name:'Type 1 Diabetes', icon:'💉', color:'t1',
+  subtitle:'Autoimmune · Absolute Insulin Deficiency',
+  desc:'Beta-cell destruction, absolute insulin deficiency, DKA risk, sick-day rules.',
+  keyfacts:[
+    'Autoimmune destruction of pancreatic β-cells → absolute insulin deficiency',
+    'Antibodies: anti-GAD, anti-islet cell, anti-insulin — confirm autoimmune etiology',
+    'DKA is the signature life-threatening complication',
+    'Requires lifelong insulin — oral agents CANNOT replace absent insulin',
+    'Honeymoon phase after diagnosis: brief remission — do NOT stop insulin',
+    'A1C target: <7% for most non-pregnant adults; individualize',
+    'Sick-day rule: NEVER stop insulin during illness; check ketones; hydrate'
+  ],
+  questions:[
+    {type:'mc', pts:20,
+     scenario:'A 17-year-old presents with 3-week polyuria, polydipsia, 8-lb weight loss, and fatigue. Random glucose 376 mg/dL. Anti-GAD antibody positive. BMI 19.',
+     q:'Which diabetes type and mechanism is MOST consistent with this presentation?',
+     opts:['Type 2 DM — insulin resistance in an obese adolescent','Type 1 DM — autoimmune destruction of beta cells causing absolute insulin deficiency','MODY — familial mutation, autoantibody negative','Steroid-induced hyperglycemia from undisclosed medication'],
+     ans:1,
+     explain:'Positive anti-GAD antibodies confirm autoimmune beta-cell destruction = Type 1 DM. Classic triad: polyuria, polydipsia, weight loss in a thin young patient. Anti-GAD is the most sensitive antibody. Type 2 is associated with obesity and insulin resistance, not autoantibodies.'},
+    {type:'mc', pts:20,
+     q:'A newly diagnosed T1DM patient asks why they cannot just "take a pill like my aunt with diabetes." What is the MOST accurate, patient-centered response?',
+     opts:["Your diabetes is more serious than your aunt's, so you need injections.",
+           "In Type 1, your immune system has destroyed the cells that make insulin. Your body now makes none at all — oral medications improve how your body uses insulin or stimulates cells that remain, but they cannot replace insulin that simply isn't there.",
+           'Injections work faster than pills for all types of diabetes.',
+           'You may switch to pills when your blood sugar stabilizes.'],
+     ans:1,
+     explain:'Oral agents (metformin: reduces hepatic glucose; sulfonylureas: stimulate remaining beta cells) require functioning or partially functioning beta cells. In T1DM there are none. Insulin replacement via injection/pump is the only option. Patient education must be accurate, empathetic, and avoid stigmatizing comparisons.'},
+    {type:'mc', pts:20,
+     scenario:'A T1DM teenager texts her nurse educator: "I have the flu and can\'t eat. Should I skip my insulin today?"',
+     q:'What is the CORRECT sick-day rule guidance?',
+     opts:["Skip insulin when you can't eat — without carbs, you don't need it.",
+           "Never skip insulin during illness. Illness raises stress hormones (cortisol, glucagon, epinephrine) which spike glucose even without eating. Check glucose every 2–4 hours, check ketones, stay hydrated with fluids, and call your provider if glucose >250 or ketones are positive.",
+           'Double your dose to fight the infection.',
+           'Take only half your basal insulin and hold all bolus doses.'],
+     ans:1,
+     explain:'Stress hormones surge during illness and cause significant hyperglycemia even without food intake. Omitting insulin during illness is the #1 preventable cause of DKA. Sick-day protocol: continue basal, check glucose q2–4h, check blood/urine ketones, maintain hydration, and have a low threshold to call the provider or go to the ED.'},
+    {type:'mc', pts:20,
+     q:'Which lab test BEST reflects average glycemic control over the past 2–3 months and is the gold standard for diabetes management monitoring?',
+     opts:['Fasting plasma glucose — most reliable single measure','Random blood glucose — reflects current state','Hemoglobin A1C (HbA1c) — reflects average glucose over RBC lifespan (~90 days)','C-peptide — measures endogenous insulin production'],
+     ans:2,
+     explain:'HbA1c measures the percentage of hemoglobin glycated over the ~90-day lifespan of RBCs. Target <7% for most adults with T1DM. Limitations: falsely LOW in hemolytic anemia, hemoglobinopathies, or recent blood transfusions. Falsely HIGH in iron-deficiency anemia. Use fructosamine when HbA1c is unreliable.'},
+    {type:'dosage', pts:30,
+     scenario:'Patient: 68 kg, newly diagnosed T1DM adult. Starting dose: 0.5 units/kg/day Total Daily Dose (TDD). Split 50% basal glargine once daily and 50% bolus divided equally across 3 meals.',
+     q:'How many units of glargine (basal) per day?',
+     formula:'TDD = dose rate × weight\n     = 0.5 units/kg × 68 kg\nBasal = TDD × 50%',
+     unit:'units/day (glargine)',
+     ans:17, tolerance:0,
+     explain:'TDD = 0.5 × 68 = 34 units/day. Basal = 34 × 0.50 = 17 units glargine QHS. Bolus = 17 units ÷ 3 meals ≈ 5.7 units/meal (round to 6). Starting dose of 0.4–0.5 units/kg/day is standard for most T1DM adults. Titrate every 3 days based on glucose logs. Glargine is CLEAR — never cloudy.'}
+  ]
+},
+{
+  id:'t2', name:'Type 2 Diabetes', icon:'🍬', color:'t2',
+  subtitle:'Insulin Resistance · Progressive Beta-Cell Failure',
+  desc:'Insulin resistance + relative deficiency. Metformin first-line. CV outcome medications.',
+  keyfacts:[
+    'Insulin resistance + relative insulin deficiency (beta cells present but dysfunctional)',
+    'Metformin: first-line unless eGFR <30, contrast dye procedure, hepatic failure',
+    'A1C targets: <7% most adults; <8% elderly/comorbid; <6.5% young/low hypoglycemia risk',
+    '5–10% weight loss produces clinically significant improvement in glycemic control',
+    'GLP-1 agonists (semaglutide) + SGLT2 inhibitors: proven CV/renal outcome benefits',
+    'Hold metformin 48 hours around IV contrast; resume after renal function confirmed',
+    'T2DM may eventually require insulin as beta-cell function declines over time'
+  ],
+  questions:[
+    {type:'mc', pts:20,
+     scenario:'52-year-old obese patient, newly diagnosed T2DM, A1C 8.2%, eGFR 75 mL/min, no contraindications.',
+     q:'Which is the MOST appropriate first-line pharmacological therapy?',
+     opts:['Insulin glargine — start insulin immediately for all new T2DM diagnoses',
+           'Metformin 500 mg BID with meals, titrate to 1000 mg BID over 4–8 weeks',
+           'Glipizide (sulfonylurea) for rapid glucose lowering',
+           'Sitagliptin (DPP-4i) — the safest option in all patients'],
+     ans:1,
+     explain:'Metformin is universally recommended first-line for T2DM (ADA, AACE): weight-neutral/reducing, low hypoglycemia risk, CV benefit evidence, inexpensive, excellent safety record. Start at 500 mg BID with meals to minimize GI side effects; titrate to effective dose (typically 1000–2000 mg/day). Max effective dose ~2000 mg; max approved dose 2550 mg.'},
+    {type:'mc', pts:20,
+     q:'A T2DM patient with established atherosclerotic cardiovascular disease needs add-on therapy beyond metformin. Which drug class has STRONGEST evidence for reducing MACE (Major Adverse Cardiovascular Events)?',
+     opts:['DPP-4 inhibitors (sitagliptin, alogliptin) — CV neutral',
+           'Sulfonylureas (glipizide) — well established, inexpensive',
+           'GLP-1 receptor agonists (semaglutide, liraglutide) and SGLT2 inhibitors (empagliflozin, dapagliflozin) — both have landmark CVOT trials showing MACE reduction',
+           'Alpha-glucosidase inhibitors (acarbose) — postprandial glucose benefit only'],
+     ans:2,
+     explain:'LEADER trial (liraglutide), SUSTAIN-6 (semaglutide), EMPA-REG OUTCOME (empagliflozin), DECLARE-TIMI (dapagliflozin) — landmark CVOTs showing MACE reduction, HF hospitalization reduction, and renal protection. ADA 2024 guidelines: after metformin, prioritize GLP-1 RA or SGLT2i when ASCVD, HF, or CKD is present.'},
+    {type:'mc', pts:20,
+     scenario:'A patient on metformin is scheduled for contrast-enhanced CT tomorrow.',
+     q:'What is the CORRECT nursing action regarding metformin?',
+     opts:['Continue metformin — contrast does not affect metformin metabolism.',
+           'Hold metformin on the day of the procedure and for 48 hours after; recheck creatinine/eGFR before resuming per provider order.',
+           'Double the metformin dose post-procedure to compensate for contrast effects.',
+           'Switch the patient to insulin permanently before any contrast procedure.'],
+     ans:1,
+     explain:'Contrast media can cause contrast-induced nephropathy (CIN). If AKI develops, metformin accumulates (renally cleared) → lactic acidosis (rare but potentially fatal). Standard protocol per FDA/ACR: hold metformin at time of contrast; withhold 48 hours after; recheck renal function before resuming. Higher risk patients: pre-existing CKD, elderly, dehydration.'},
+    {type:'mc', pts:20,
+     q:'Which statement BEST describes the mechanism of SGLT2 inhibitors (empagliflozin, dapagliflozin, canagliflozin)?',
+     opts:['They stimulate insulin secretion from pancreatic beta cells',
+           'They decrease hepatic gluconeogenesis like metformin',
+           'They block SGLT2 in the renal proximal tubule, causing urinary glucose excretion independent of insulin',
+           'They slow gastric emptying and suppress glucagon like GLP-1 agonists'],
+     ans:2,
+     explain:'SGLT2 inhibitors block the sodium-glucose cotransporter 2 in the kidney proximal tubule, preventing reabsorption of ~90g glucose/day — glucose is excreted in urine. Insulin-independent mechanism → low hypoglycemia risk. Additional benefits: osmotic diuresis (reduces BP), caloric loss (weight reduction), natriuresis (reduces preload → HF benefit). Monitor for genital mycotic infections, UTIs, and euglycemic DKA.'},
+    {type:'dosage', pts:30,
+     scenario:'Patient: 82 kg, T2DM with obesity. Order: Insulin glargine 0.2 units/kg/day SC at bedtime. Available: Glargine 100 units/mL vial.',
+     q:'How many units should be administered?',
+     formula:'Dose (units) = dose rate × body weight\n             = 0.2 units/kg × 82 kg',
+     unit:'units',
+     ans:16.4, tolerance:0.1,
+     explain:'0.2 × 82 = 16.4 units (commonly rounded to 16 units — always clarify rounding with provider). Use a U-100 insulin syringe ONLY — a regular 1 mL syringe would deliver 10x the dose. Glargine: give at the SAME time daily; NEVER mix with other insulins; always CLEAR. Starting dose 0.1–0.2 units/kg/day for insulin-naïve T2DM; titrate every 3 days (increase by 2 units if fasting BG consistently >130).'}
+  ]
+},
+{
+  id:'hypo', name:'Hypoglycemia', icon:'📉', color:'hypo',
+  subtitle:'BG < 70 mg/dL · Recognize Fast · Treat Fast',
+  desc:'Levels 1–3. 15-15 rule. D50W. Glucagon. Unawareness. Prevention.',
+  keyfacts:[
+    'Level 1 (Mild): BG 54–69 mg/dL — symptomatic, self-treatable with 15-15 rule',
+    'Level 2 (Moderate): BG <54 mg/dL — clinically significant, may need assistance',
+    'Level 3 (Severe): Cognitive impairment requiring external assistance',
+    '15-15 Rule: 15g fast-acting carbs → recheck in 15 min → repeat if still <70',
+    'Unconscious/unable to swallow: D50W IV (0.5–1 g/kg) or Glucagon 1 mg IM/SC/intranasal',
+    'NEVER give oral glucose to unconscious patients — aspiration risk',
+    'After recovery: give complex carb + protein snack to prevent rebound',
+    'Unawareness: long-standing T1DM + autonomic neuropathy → loses adrenergic warning signs'
+  ],
+  questions:[
+    {type:'mc', pts:20,
+     scenario:'A hospitalized diabetic patient is diaphoretic, tremulous, pale, and anxious. Fingerstick glucose: 52 mg/dL. Patient is awake and able to swallow.',
+     q:'What is the PRIORITY nursing intervention?',
+     opts:['Call the physician first and await orders before treating.',
+           'Administer 15g fast-acting carbohydrates PO immediately (4 oz juice, 3–4 glucose tablets, or 1 tbsp honey), recheck glucose in 15 minutes, and repeat if still <70 mg/dL.',
+           'Give the patient their scheduled meal tray immediately.',
+           'Administer D50W IV push — the safest option for any hypoglycemia.'],
+     ans:1,
+     explain:'The 15-15 rule applies to conscious patients who can swallow: 15g simple carbs, 15-minute wait, recheck, repeat. Treatment should NOT be delayed waiting for a physician order — nurses have standing protocols for hypoglycemia. D50W IV is reserved for unconscious patients or those unable to swallow safely. After resolution, a complex carb + protein snack prevents rebound.'},
+    {type:'mc', pts:20,
+     scenario:'A T1DM patient is found unresponsive in their hospital room. Glucometer reads 28 mg/dL. IV access is not available.',
+     q:'What is the MOST appropriate emergency treatment?',
+     opts:['Attempt to give juice by mouth — fastest option.',
+           'Administer glucagon 1 mg IM (deltoid or thigh) or intranasal glucagon (Baqsimi 3 mg) and activate the rapid response team.',
+           'Wait for the rapid response team to place an IV before treating.',
+           'Administer insulin to reverse the metabolic crisis.'],
+     ans:1,
+     explain:'Unconscious patients: NOTHING by mouth (aspiration risk). Without IV access, glucagon IM or intranasal is the emergency treatment. Glucagon stimulates hepatic glycogenolysis, raising glucose within 10–15 minutes. Note: glucagon is ineffective in patients with depleted glycogen stores (prolonged starvation, liver disease, alcohol intoxication). Once conscious → oral carbohydrates.'},
+    {type:'mc', pts:20,
+     q:'Which patient population is at HIGHEST RISK for hypoglycemia unawareness, and why?',
+     opts:['Newly diagnosed Type 2 diabetics on metformin alone',
+           'Long-standing T1DM patients with autonomic neuropathy — they lose the adrenergic warning signals (tremor, diaphoresis, palpitations, anxiety) and progress directly to neuroglycopenic symptoms (confusion, seizure, coma)',
+           'All elderly patients with diabetes regardless of type or duration',
+           'Patients on SGLT2 inhibitors — these drugs mask hypoglycemia'],
+     ans:1,
+     explain:'Hypoglycemia unawareness is most common in T1DM patients with long duration and autonomic neuropathy. The adrenergic (sympathetic) warning symptoms are absent — the first sign may be cognitive impairment or seizure. Management: higher glucose targets, continuous glucose monitor (CGM), structured hypoglycemia avoidance training, caregiver education, and glucagon prescription for household.'},
+    {type:'mc', pts:20,
+     q:'After treating hypoglycemia with 4 oz orange juice and confirming glucose is now 82 mg/dL, what is the NEXT appropriate nursing action?',
+     opts:['No further action needed — glucose normalized.',
+           'Administer the next scheduled insulin dose immediately to prevent rebound.',
+           'Provide a complex carbohydrate + protein snack (e.g., crackers with peanut butter), document the hypoglycemic event, identify the cause, educate the patient, and notify the provider to review the medication regimen.',
+           'Start a D10W infusion to maintain stable glucose.'],
+     ans:2,
+     explain:'After acute treatment: (1) complex carb + protein snack stabilizes glucose and prevents rebound hypoglycemia; (2) document the event thoroughly; (3) identify the trigger (missed meal, excess insulin, unexpected exercise, renal impairment); (4) provider notification for possible dose adjustment. Education: recognition, prevention, treatment, when to call for help.'},
+    {type:'dosage', pts:30,
+     scenario:'Severe hypoglycemia, unconscious patient. Weight: 70 kg. Order: Dextrose 50% (D50W) 0.5 g/kg IV push. D50W concentration = 0.5 g/mL.',
+     q:'How many mL of D50W should be administered?',
+     formula:'Total dose (g) = 0.5 g/kg × body weight\nVolume (mL)  = total dose ÷ concentration\n             = ? g ÷ 0.5 g/mL',
+     unit:'mL',
+     ans:70, tolerance:0,
+     explain:'Dose = 0.5 × 70 = 35 g. Volume = 35 ÷ 0.5 = 70 mL D50W. Administer via large-bore IV slowly over 3–5 minutes (D50W is hypertonic — causes vein irritation). Recheck BG 15 minutes after. Once responsive → oral carbohydrates. In practice, many protocols use a standard 50 mL push (25g) — confirm your institutional protocol. Always document time, dose, and response.'}
+  ]
+},
+{
+  id:'hyper', name:'Hyperglycemia, DKA & HHS', icon:'📈', color:'hyper',
+  subtitle:'DKA · HHS · Insulin Drips · Potassium',
+  desc:'DKA vs HHS differentiation. IV fluids, insulin drips, potassium replacement protocols.',
+  keyfacts:[
+    'DKA: BG >250, pH <7.30, HCO3 <18, ketones present — hallmark of T1DM',
+    'HHS: BG >600, osmolality >320, NO significant ketones, profound dehydration — T2DM elderly',
+    'DKA triad: hyperglycemia + ketoacidosis + dehydration',
+    'CRITICAL: Check K+ BEFORE insulin — if <3.5, replace K+ FIRST. Insulin drives K+ into cells → fatal hypokalemia',
+    'DKA treatment order: (1) IV NS fluids → (2) check K+ → (3) insulin drip → (4) monitor hourly',
+    'Kussmaul respirations + fruity (acetone) breath = DKA until proven otherwise',
+    'IV-to-SQ insulin transition only when: pH >7.30, HCO3 >18, anion gap closed, BG <250, eating',
+    'Give first SQ dose 1–2 hours BEFORE stopping IV insulin to prevent coverage gap'
+  ],
+  questions:[
+    {type:'mc', pts:20,
+     scenario:'19-year-old T1DM presents: nausea, vomiting, abdominal pain, deep Kussmaul respirations, fruity breath. Labs: BG 428 mg/dL, pH 7.17, HCO3 10, serum ketones 3+, K+ 5.1 mEq/L.',
+     q:'What is the correct diagnosis and PRIORITY nursing action?',
+     opts:['HHS — administer oral fluids and monitor glucose every hour.',
+           'DKA — establish IV access, begin NS 1 L/hr for volume resuscitation, confirm K+ >3.5 mEq/L before starting insulin drip, notify provider/ICU, monitor BG and electrolytes hourly.',
+           'Start insulin bolus immediately — hyperglycemia is the primary problem.',
+           'Administer sodium bicarbonate to correct the acidosis first.'],
+     ans:1,
+     explain:'Classic DKA: T1DM + BG >250 + metabolic acidosis + ketones. PRIORITY sequence: (1) IV NS for volume/perfusion, (2) confirm K+ before insulin — K+ 5.1 may SEEM safe but will drop dramatically when insulin is started, (3) insulin drip, (4) add dextrose to IV fluid when BG reaches 200–250. Sodium bicarb is generally NOT recommended in DKA except for severe acidosis (pH <6.9).'},
+    {type:'mc', pts:20,
+     scenario:'During DKA management, before starting the insulin infusion, the nurse checks electrolytes: K+ = 3.1 mEq/L.',
+     q:'What is the CORRECT nursing action?',
+     opts:['Start insulin immediately — K+ is within acceptable range.',
+           'Hold insulin infusion and notify the provider. Replace potassium IV (typically 20–40 mEq/hr in IV fluid) until K+ ≥3.5 mEq/L, then start insulin.',
+           'Give oral potassium and start insulin simultaneously.',
+           'Stop IV fluids and reassess in 2 hours.'],
+     ans:1,
+     explain:'K+ 3.1 mEq/L is already below normal. Insulin activates the Na-K-ATPase pump, driving K+ into cells — this will cause severe hypokalemia (potentially <2.5) leading to life-threatening arrhythmias (ventricular fibrillation, cardiac arrest). HOLD insulin. Replace K+ IV at 20–40 mEq/hr until ≥3.5 mEq/L. This is one of the most critical nursing safety checks in DKA management.'},
+    {type:'mc', pts:20,
+     scenario:'78-year-old T2DM nursing home resident: BG 910 mg/dL, serum osmolality 352 mOsm/kg, no ketones, pH 7.36. BP 85/52, HR 122, severely dry mucous membranes, confused.',
+     q:'What is the CORRECT diagnosis and treatment priority?',
+     opts:['DKA — start insulin drip immediately while establishing IV access.',
+           'Hyperosmolar Hyperglycemic State (HHS) — priority is aggressive IV fluid resuscitation with NS to restore circulating volume and perfusion before starting insulin.',
+           'This is Addisonian crisis — give hydrocortisone IV.',
+           'Hyponatremia — administer 3% hypertonic saline.'],
+     ans:1,
+     explain:'HHS: extreme hyperglycemia (>600), high osmolality (>320), NO significant ketones, profound dehydration, typically elderly T2DM. Mortality 5–20%. Priority: IV NS for hypotension/volume (patients may have 8–10L fluid deficit). Glucose drops 50–75 mg/dL/hour with fluids alone. Start insulin AFTER initial fluid bolus. HHS lacks ketoacidosis because residual insulin prevents lipolysis.'},
+    {type:'mc', pts:20,
+     q:'When is a patient with DKA ready to safely transition from IV insulin to subcutaneous insulin?',
+     opts:['When glucose drops below 300 mg/dL regardless of pH.',
+           'When pH >7.30, HCO3 >18 mEq/L, anion gap ≤12, BG <250 mg/dL, and the patient is tolerating oral intake.',
+           'After exactly 24 hours of IV insulin infusion.',
+           'When the patient requests the IV removed.'],
+     ans:1,
+     explain:'Resolution criteria: (1) pH >7.30, (2) HCO3 >18, (3) anion gap closed, (4) BG <250, (5) tolerating PO. CRITICAL TIMING: administer first SQ insulin dose 1–2 hours BEFORE stopping IV infusion — prevents the gap in insulin coverage that causes rapid DKA recurrence. Failure to overlap is a common and preventable error.'},
+    {type:'dosage', pts:30,
+     scenario:'DKA. Patient weight: 75 kg. Order: Regular insulin IV infusion at 0.1 units/kg/hr. Concentration: 100 units regular insulin in 100 mL NS = 1 unit/mL.',
+     q:'At what rate (mL/hr) should the IV pump be set?',
+     formula:'Dose (units/hr) = 0.1 units/kg × weight\nRate (mL/hr)   = dose ÷ concentration\n               = ? units/hr ÷ 1 unit/mL',
+     unit:'mL/hr',
+     ans:7.5, tolerance:0,
+     explain:'0.1 × 75 = 7.5 units/hr. At 1 unit/mL, rate = 7.5 mL/hr. Flush the IV tubing with 50 mL insulin solution before connecting to patient (insulin adsorbs to PVC tubing, reducing delivered dose). Two-nurse verification required for insulin drips. Check BG hourly. Target: BG decreases 50–75 mg/dL/hr. When BG = 200–250: add D5W to IV fluids AND reduce insulin to 0.05 units/kg/hr to prevent hypoglycemia while continuing to close the anion gap.'}
+  ]
+},
+{
+  id:'insulin', name:'Insulin Pharmacology', icon:'🩺', color:'insulin',
+  subtitle:'Types · Timing · Storage · Safety',
+  desc:'Rapid, short, intermediate, long-acting insulins. Mixing rules, site rotation, clear vs cloudy.',
+  keyfacts:[
+    'Rapid (aspart/lispro/glulisine): onset 10–15 min, peak 1–2h, duration 3–5h → give with meal',
+    'Short (Regular): onset 30–60 min, peak 2–4h, duration 6–8h → give 30 min before meal',
+    'Intermediate (NPH): onset 1–2h, peak 4–12h, duration 18–24h → CLOUDY, gently roll',
+    'Long (glargine/detemir): onset 1–2h, NO peak, duration 20–24h → ALWAYS CLEAR, never mix',
+    'Ultra-long (degludec): duration >42h, most stable glucose profile',
+    'Clear before cloudy when mixing: draw Regular first, then NPH',
+    'NEVER mix glargine, detemir, or degludec with any other insulin',
+    'Rotate sites: abdomen fastest absorption; arms > thighs > buttocks slowest'
+  ],
+  questions:[
+    {type:'mc', pts:20,
+     q:'A patient is ordered insulin lispro (Humalog) with breakfast. The meal tray is arriving. When should the nurse give this injection?',
+     opts:['30 minutes before breakfast — allow time to work.',
+           'Immediately before or within 15 minutes of starting the meal — rapid-acting insulin onset is 10–15 minutes.',
+           '2 hours after breakfast to cover postprandial glucose.',
+           'Hold it until the patient has eaten at least half the tray.'],
+     ans:1,
+     explain:'Rapid-acting insulins (lispro, aspart, glulisine) have a 10–15 minute onset — designed to be given immediately before the meal. Giving too early (especially if the meal is delayed) causes hypoglycemia. Regular insulin must be given 30 minutes before meals due to its slower 30–60 minute onset. Knowing onset timing is essential for safe administration.'},
+    {type:'mc', pts:20,
+     q:'A nurse draws up insulin glargine from a vial and notices the solution appears cloudy. What is the CORRECT action?',
+     opts:['Gently roll the vial — some cloudiness is normal for glargine.',
+           'Discard the vial immediately. Glargine must always be clear and colorless. Cloudiness indicates contamination, degradation, or a preparation error.',
+           'Shake the vial vigorously to dissolve any precipitate.',
+           'Administer it — cloudiness does not affect potency.'],
+     ans:1,
+     explain:'Insulin glargine, detemir, and all rapid-acting insulins are ALWAYS clear and colorless. Any cloudiness = contamination or degradation → discard. NPH insulin is INTENTIONALLY cloudy (gently roll 20 times to resuspend). Cloudy ≠ NPH unless the label confirms it. The clear-vs-cloudy check is a mandatory safety step before every insulin administration.'},
+    {type:'mc', pts:20,
+     scenario:'A patient has several hard lumps (lipohypertrophy) on their abdomen from always injecting in the same two spots for 3 years.',
+     q:'Why is lipohypertrophy clinically significant and how should the nurse address it?',
+     opts:['Cosmetic only — no clinical significance.',
+           'Lipohypertrophy causes erratic and often reduced insulin absorption, contributing to unpredictable glucose levels. Educate the patient to rotate sites systematically within and between body regions; avoid hypertrophied tissue until it resolves.',
+           'Lipohypertrophy improves absorption — it is actually desirable.',
+           'The patient should switch to insulin pump therapy exclusively.'],
+     ans:1,
+     explain:'Lipohypertrophy occurs from repeated injections at the same site. Fibrotic tissue absorbs insulin erratically — often slower and less predictably — causing unexplained high and low glucose readings. Systematic rotation (e.g., clock pattern on the abdomen, 1–2 cm from previous injection) prevents it. Hypertrophied sites should be rested for months. This is one of the most underrecognized causes of poor T1DM control.'},
+    {type:'mc', pts:20,
+     q:'Which two insulin types can be safely mixed in the same syringe?',
+     opts:['Insulin glargine + insulin lispro — common basal-bolus combination',
+           'NPH + regular insulin — NPH can be mixed with regular; draw regular (clear) first, then NPH (cloudy)',
+           'Insulin detemir + insulin aspart',
+           'Insulin degludec + insulin glargine'],
+     ans:1,
+     explain:'"Clear before cloudy" — draw regular (clear) first to prevent contaminating the regular vial with NPH. NPH + regular is an established, safe combination (e.g., 70/30 premixed is manufactured this way). Long-acting analogs (glargine, detemir, degludec) MUST NEVER be mixed — they use pH-dependent or protamine mechanisms that are altered by mixing, changing their pharmacokinetics unpredictably.'},
+    {type:'dosage', pts:30,
+     scenario:'Patient: 90 kg. Sliding scale insulin: BG 250–299 mg/dL → give 0.05 units/kg of insulin aspart. Current BG: 274 mg/dL. Available: Insulin aspart 100 units/mL.',
+     q:'How many units of insulin aspart should be administered?',
+     formula:'Dose (units) = scale dose rate × body weight\n             = 0.05 units/kg × 90 kg',
+     unit:'units',
+     ans:4.5, tolerance:0,
+     explain:'0.05 × 90 = 4.5 units. Round per provider/institutional policy (often 4 or 5 units — always clarify). Use U-100 insulin syringe. Two-nurse verification per policy. Verify patient is eating before administering rapid-acting insulin. Document: BG reading, dose given, site, time, patient response.'}
+  ]
+},
+{
+  id:'oral', name:'Oral Antidiabetic Agents', icon:'💊', color:'oral',
+  subtitle:'Classes · Mechanisms · Nursing Safety',
+  desc:'Metformin, sulfonylureas, GLP-1 RA, SGLT2i, DPP-4i, TZDs, acarbose nursing implications.',
+  keyfacts:[
+    'Metformin: biguanide, ↓ hepatic glucose, hold for contrast/eGFR <30/surgery/general anesthesia',
+    'Sulfonylureas (glipizide/glyburide): ↑ insulin secretion → HIGH hypoglycemia risk even without food',
+    'GLP-1 agonists: ↓ glucagon, ↑ satiety, slow gastric emptying → N/V expected side effect, titrate slowly',
+    'SGLT2 inhibitors: urinary glucose excretion → monitor for UTIs, genital mycotic infections, euglycemic DKA',
+    'DPP-4 inhibitors (sitagliptin): weight-neutral, low hypoglycemia risk, safe in elderly and CKD',
+    'TZDs (pioglitazone): CONTRAINDICATED in NYHA III–IV HF due to fluid retention',
+    'Acarbose: must take WITH first bite of each meal — ineffective if taken before or after',
+    'GLP-1 agonists: AVOID in personal/family history of medullary thyroid cancer or MEN2'
+  ],
+  questions:[
+    {type:'mc', pts:20,
+     scenario:'A patient on glipizide 10 mg daily tells the nurse they skipped lunch because they were not hungry.',
+     q:'What is the PRIORITY nursing concern and action?',
+     opts:['No concern — one missed meal does not affect a sulfonylurea.',
+           'Hypoglycemia risk — sulfonylureas stimulate insulin secretion independently of glucose levels and food intake. Check blood glucose NOW, educate the patient to NEVER skip meals while on a sulfonylurea, and notify the provider.',
+           'Hyperglycemia — administer a correction insulin dose.',
+           'Document only — the patient is responsible for their own meal choices.'],
+     ans:1,
+     explain:'This is an urgent safety issue. Sulfonylureas work by closing K-ATP channels on beta cells, stimulating insulin release regardless of what the patient eats. Skipped meal + active sulfonylurea = predictable hypoglycemia. Glyburide (long duration) is especially dangerous in elderly patients with irregular eating — it is on the Beers Criteria. Always check BG immediately when a patient on a sulfonylurea misses a meal.'},
+    {type:'mc', pts:20,
+     q:'A patient with T2DM and NYHA Class III heart failure is being considered for pioglitazone (Actos). What is the NURSING CONCERN?',
+     opts:['Pioglitazone improves cardiac output by reducing insulin resistance — it is beneficial in HF.',
+           'Pioglitazone causes sodium and water retention and is CONTRAINDICATED in NYHA Class III–IV HF. It will worsen edema, fluid overload, and can precipitate acute decompensated heart failure.',
+           'Pioglitazone causes hypoglycemia in HF patients.',
+           'Pioglitazone is only contraindicated in renal disease, not heart failure.'],
+     ans:1,
+     explain:'TZDs activate PPAR-γ receptors → renal sodium and water retention → peripheral edema and plasma volume expansion. In NYHA III–IV HF, this can precipitate decompensation and hospitalization. Contraindicated. In NYHA I–II, use with caution and close monitoring. Additional concern: pioglitazone is associated with bladder cancer risk (long-term use) — screen appropriately.'},
+    {type:'mc', pts:20,
+     q:'A patient starting weekly semaglutide (Ozempic) injection reports nausea for 2 weeks after the first dose. What is the BEST nursing response?',
+     opts:["The nausea means the drug isn't right for you — call your provider to discontinue.",
+           "GI side effects (nausea, vomiting, diarrhea) are expected and dose-dependent with GLP-1 agonists. They result from slowed gastric emptying and CNS satiety effects. They typically improve over 4–8 weeks. Eat smaller, more frequent meals. The dose titration schedule exists specifically to minimize this.",
+           'Take an antiemetic before every injection.',
+           'The nausea means your blood sugar is dropping — check your glucose immediately.'],
+     ans:1,
+     explain:'GI side effects are the leading cause of GLP-1 agonist discontinuation. Mechanism: GLP-1 receptors in the GI tract and brain slow gastric emptying and activate nausea centers. Key education: eat smaller, bland meals; avoid fatty/spicy food; the titration schedule minimizes severity; it is usually self-limiting. Avoid GLP-1 agonists in patients with gastroparesis — slowed emptying further worsens gastric function.'},
+    {type:'mc', pts:20,
+     q:'At what point relative to meals should acarbose (Precose) be administered?',
+     opts:['30 minutes before the first meal of the day',
+           'With the first bite of each meal — it must be present in the gut when carbohydrates arrive',
+           'At bedtime to prevent overnight glucose spikes',
+           'On an empty stomach for optimal absorption'],
+     ans:1,
+     explain:'Acarbose inhibits intestinal alpha-glucosidase enzymes at the brush border, slowing carbohydrate breakdown and blunting postprandial glucose spikes. It MUST be taken with the first bite — if taken before the meal, the drug is in the wrong location when carbs arrive; after the meal, the absorption wave has already started. Main side effects: flatulence and diarrhea (carbohydrates ferment in the colon). Minimal hypoglycemia risk alone.'},
+    {type:'dosage', pts:30,
+     scenario:'New T2DM patient. Order: Metformin 500 mg PO BID × 2 weeks, then titrate to 1000 mg BID (maintenance). Available: Metformin 500 mg tablets.',
+     q:'How many tablets per dose at the MAINTENANCE dose (1000 mg BID)?',
+     formula:'Per dose = dose ordered ÷ tablet strength\n         = 1000 mg ÷ 500 mg/tablet',
+     unit:'tablets per dose',
+     ans:2, tolerance:0,
+     explain:'1000 ÷ 500 = 2 tablets per dose × 2 daily = 4 tablets/day (2000 mg/day). Max effective dose ~2000 mg/day; max approved 2550 mg/day. Always given WITH meals to minimize GI upset. ER (extended-release) formulation taken once daily with dinner has fewer GI side effects but costs more. Do not crush ER tablets. Educate: take consistently with meals, do not stop abruptly, hold for contrast/procedures.'}
+  ]
+},
+{
+  id:'complications', name:'Diabetic Complications', icon:'⚠️', color:'complications',
+  subtitle:'Micro & Macrovascular · Foot Care · Screening',
+  desc:'Nephropathy, neuropathy, retinopathy, PAD, CVD, diabetic foot, annual screenings.',
+  keyfacts:[
+    'Microvascular: retinopathy (leading preventable blindness), nephropathy (leading cause ESRD), neuropathy',
+    'Macrovascular: MI, stroke, PAD — leading cause of death in T2DM',
+    'Annual screenings: dilated eye exam, urine albumin/creatinine ratio (UACR), foot exam, lipids',
+    'ACE inhibitors or ARBs: first-line for diabetic nephropathy with microalbuminuria (independent of BP)',
+    'Peripheral neuropathy: burning, tingling, numbness in stocking-glove distribution, worse at night',
+    'Autonomic neuropathy: orthostatic hypotension, gastroparesis, neurogenic bladder, sexual dysfunction',
+    'Diabetic foot: neuropathy + PAD + immunosuppression = high amputation risk; daily inspection essential',
+    'ABI <0.9 = peripheral arterial disease; ABI <0.4 = critical limb ischemia; compression CONTRAINDICATED with PAD'
+  ],
+  questions:[
+    {type:'mc', pts:20,
+     scenario:'A 62-year-old with 22-year T2DM has bilateral foot numbness, ABI 0.72 bilaterally, absent dorsalis pedis pulses, and a 0.5 cm callus on the left great toe.',
+     q:'What complications are present and what is the PRIORITY nursing action?',
+     opts:['Normal aging — reassure and follow up in 6 months.',
+           'Peripheral neuropathy + peripheral arterial disease (PAD). Priority: thorough skin/wound assessment of both feet, refer to podiatry for callus debridement and wound evaluation, refer to vascular surgery, educate on daily foot inspection, moisture-wicking socks, proper footwear, and NEVER walk barefoot.',
+           'Apply bilateral compression stockings to improve circulation.',
+           'Prescribe nerve pain medication and return to clinic in 3 months.'],
+     ans:1,
+     explain:'ABI 0.72 = moderate PAD (normal >0.9; 0.71–0.9 = mild–moderate). Combined with neuropathy (cannot feel injury), impaired healing (hyperglycemia impairs neutrophil function), and PAD (poor perfusion), this patient is at high ulceration and amputation risk. Compression stockings are CONTRAINDICATED with significant PAD — they reduce arterial perfusion. Podiatry and vascular surgery referrals are urgent, not optional.'},
+    {type:'mc', pts:20,
+     q:'A patient with T2DM and microalbuminuria has BP 152/94 mmHg. Which antihypertensive is FIRST CHOICE?',
+     opts:['Amlodipine (CCB) — least metabolic side effects',
+           'ACE inhibitor (lisinopril) or ARB (losartan) — reduces proteinuria and slows diabetic nephropathy progression beyond BP control through reduction of intraglomerular pressure',
+           'Metoprolol (beta-blocker) — safest in diabetics',
+           'Furosemide (loop diuretic) — removes excess fluid causing hypertension'],
+     ans:1,
+     explain:'ACE inhibitors (ARBs if ACE-I intolerant due to cough) reduce glomerular hypertension by dilating the efferent arteriole, independently reducing proteinuria and slowing CKD progression regardless of BP effect. Target BP in diabetics with CKD: <130/80 mmHg. Monitor: serum K+ and creatinine at 1–2 weeks after starting (may rise 10–15% — acceptable; >30% rise → hold and reassess).'},
+    {type:'mc', pts:20,
+     q:'A T1DM patient reports bilateral burning, electric pain in their feet that is worst at night, disrupting sleep. What is the MOST appropriate first-line pharmacological treatment for painful diabetic neuropathy?',
+     opts:['Opioids — most effective for neuropathic pain.',
+           'Gabapentin, pregabalin, or duloxetine — first-line agents for painful diabetic peripheral neuropathy per ADA guidelines, alongside glycemic optimization.',
+           'Aspirin 325 mg daily — anti-inflammatory mechanism will reduce nerve pain.',
+           'Compression socks — improve venous return and reduce neuropathic symptoms.'],
+     ans:1,
+     explain:'ADA-recommended first-line agents for painful DPN: duloxetine (SNRI), pregabalin (alpha-2 delta calcium channel ligand), gabapentin. TCAs (amitriptyline) are effective but use with caution in elderly (anticholinergic effects). Topical capsaicin or lidocaine patches are adjuncts. Opioids have poor evidence and significant harm in chronic neuropathic pain. Optimizing A1C is foundational — intensive glucose control slows neuropathy progression.'},
+    {type:'mc', pts:20,
+     scenario:'A T1DM patient\'s annual eye exam report reads: "Moderate non-proliferative diabetic retinopathy bilateral." The patient says "My vision seems fine, so it\'s not serious, right?"',
+     q:'What is the MOST IMPORTANT nursing education response?',
+     opts:["If your vision is fine, you don't need to worry — see us next year.",
+           "Non-proliferative retinopathy can progress to proliferative retinopathy (neovascularization → vitreous hemorrhage → retinal detachment → blindness) without causing visual symptoms until it's advanced. Tight A1C control, blood pressure management, and follow-up with ophthalmology every 6–12 months are essential to prevent progression.",
+           'Retinopathy only worsens with insulin use — consider reducing your dose.',
+           "Your retinopathy is from aging, not diabetes — no specific action needed."],
+     ans:1,
+     explain:'Diabetic retinopathy is the leading cause of new blindness in adults aged 20–74. Non-proliferative ≠ safe — DCCT and UKPDS trials showed intensive glucose control reduces retinopathy progression by 70–75%. BP control, smoking cessation, and lipid management are also critical. Patients frequently have no symptoms until severe retinopathy is present. Annual dilated exam by an ophthalmologist is mandatory.'},
+    {type:'dosage', pts:30,
+     scenario:'Diabetic nephropathy + HTN. Patient: 78 kg. Order: Lisinopril 0.1 mg/kg/day PO once daily. Available: Lisinopril 5 mg tablets (scored). eGFR: 42 mL/min.',
+     q:'How many tablets should be given per day?',
+     formula:'Dose (mg) = 0.1 mg/kg × weight\n          = 0.1 × 78 kg\nTablets   = dose ÷ 5 mg/tablet',
+     unit:'tablets/day',
+     ans:1.56, tolerance:0.05,
+     explain:'0.1 × 78 = 7.8 mg. 7.8 ÷ 5 = 1.56 tablets. Since the tablet is scored, 1.5 tablets is practical (7.5 mg); contact provider for dose confirmation to nearest available strength. With eGFR 42 (CKD Stage 3), monitor K+ and creatinine closely — ACE inhibitors reduce K+ excretion. Hold if K+ >5.5 or creatinine increases >30% from baseline. ACE inhibitor use in CKD is beneficial but requires vigilant monitoring.'}
+  ]
+},
+{
+  id:'wbased', name:'Weight-Based Mastery', icon:'⚖️', color:'wbased',
+  subtitle:'Advanced Dosage Calculations',
+  desc:'Complex insulin drips, correction boluses, pediatric conversion, glucagon, dose titration.',
+  keyfacts:[
+    'Always confirm weight in kg — convert: kg = lbs ÷ 2.2',
+    'Insulin concentration on the label determines mL/hr for IV pumps',
+    'Correction (sensitivity) factor: how many mg/dL one unit drops glucose (1800 rule: 1800 ÷ TDD)',
+    'Two-nurse verification required for all insulin infusions and high-alert medications',
+    'Pediatric dosing: small errors cause proportionally larger harm — double-check every step',
+    'Glucose targets hospitalized non-ICU: 140–180 mg/dL; ICU: 140–180 mg/dL (ADA)',
+    'Renal impairment: reduces insulin clearance → lower doses may be needed in CKD/AKI',
+    'Document: weight date, conversion, calculation steps, verifying nurse signature'
+  ],
+  questions:[
+    {type:'dosage', pts:30,
+     scenario:'Continuous insulin infusion. Patient: 88 kg. Protocol: start at 0.05 units/kg/hr. Insulin bag: 50 units regular insulin in 250 mL NS = 0.2 units/mL.',
+     q:'What rate (mL/hr) should the IV pump be programmed to?',
+     formula:'Dose (units/hr) = 0.05 units/kg × 88 kg\nRate (mL/hr)   = dose ÷ concentration\n               = ? units/hr ÷ 0.2 units/mL',
+     unit:'mL/hr',
+     ans:22, tolerance:0.1,
+     explain:'0.05 × 88 = 4.4 units/hr. 4.4 ÷ 0.2 units/mL = 22 mL/hr. Note this bag is 0.2 units/mL (less concentrated than the DKA bag at 1 unit/mL) — concentration errors are a common cause of insulin infusion mistakes. Always verify the concentration label and calculate from it. Two-nurse check. Flush tubing first. Monitor BG hourly.'},
+    {type:'dosage', pts:30,
+     scenario:'Correction bolus. Patient: 110 kg. Insulin sensitivity factor (ISF): 1 unit lowers BG by 30 mg/dL. Current BG: 290 mg/dL. Target BG: 110 mg/dL.',
+     q:'How many units of correction insulin are needed?',
+     formula:'Correction dose = (Current BG − Target BG) ÷ ISF\n               = (290 − 110) ÷ 30',
+     unit:'units',
+     ans:6, tolerance:0,
+     explain:'(290 - 110) ÷ 30 = 180 ÷ 30 = 6 units. The ISF (also called correction factor) is individualized: estimated as 1700 ÷ TDD (regular insulin) or 1800 ÷ TDD (rapid-acting). Correction dose is given IN ADDITION to any scheduled mealtime bolus if the patient is eating — do not substitute one for the other. Document separately.'},
+    {type:'dosage', pts:30,
+     scenario:'Pediatric patient: 44 lbs. Order: Insulin lispro 0.1 units/kg per meal (3 meals/day).',
+     q:'How many units per MEAL?',
+     formula:'Step 1: Convert lbs to kg\n        kg = 44 ÷ 2.2\nStep 2: Per-meal dose\n        = 0.1 units/kg × ? kg',
+     unit:'units per meal',
+     ans:2, tolerance:0,
+     explain:'44 ÷ 2.2 = 20 kg. 0.1 × 20 = 2 units per meal. Pediatric insulin calculations require extreme precision — use insulin pens with 0.5-unit dosing increments for small doses. Two-nurse verification is mandatory. Total daily mealtime dose = 6 units. Always restate the weight unit (kg, not lbs) in documentation to prevent transcription errors.'},
+    {type:'dosage', pts:30,
+     scenario:'Emergency glucagon. Patient: 55 kg. Order: Glucagon 1 mg IM for severe hypoglycemia. Kit: Glucagon 1 mg powder + 1 mL diluent vial. After reconstitution = 1 mg/mL.',
+     q:'How many mL of reconstituted glucagon should be given?',
+     formula:'Volume = Dose ÷ Concentration\n       = 1 mg ÷ 1 mg/mL',
+     unit:'mL',
+     ans:1, tolerance:0,
+     explain:'1 mg ÷ 1 mg/mL = 1 mL (entire reconstituted vial). Administer IM or SC into deltoid or thigh. Expected BG rise in 10–15 minutes. Glucagon is INEFFECTIVE in glycogen-depleted patients (starvation, alcohol intoxication, liver disease). After recovery → oral carbohydrates required (glucagon depletes glycogen). Alternative: intranasal Baqsimi 3 mg — no reconstitution needed, faster to administer in emergencies.'},
+    {type:'dosage', pts:30,
+     scenario:'Insulin titration. Current TDD: 40 units. A1C remains at 9.4% (above target). Provider orders 10% TDD increase. Calculate the new basal dose (always 50% of TDD).',
+     q:'What is the new BASAL dose (units/day)?',
+     formula:'Step 1: Increase = 40 units × 10%\nStep 2: New TDD = 40 + increase\nStep 3: New basal = New TDD × 50%',
+     unit:'units/day (basal)',
+     ans:22, tolerance:0,
+     explain:'10% of 40 = 4. New TDD = 44 units. Basal = 44 × 0.50 = 22 units/day. New bolus = 22 units ÷ 3 meals ≈ 7.3 units/meal (round to 7). Document old and new doses. Educate patient about the change, reason (A1C above goal), and signs/symptoms of hypoglycemia with increased dose. Schedule glucose log review in 3–7 days and repeat A1C in 3 months.'}
+  ]
+}
+];
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+const AVATARS = ['🧑‍⚕️','👩‍⚕️','👨‍⚕️','🩺','💊','🔬','🏥','⚕️'];
+let S = {
+  mode: 'solo',       // 'solo' | 'multi'
+  roomCode: null,
+  myId: null,
+  myName: '',
+  isHost: false,
+  isSolo: false,
+  // Local game state
+  completedRooms: [],
+  roomScores: {},       // { roomId: myScore }
+  currentRoomId: null,
+  currentQ: 0,
+  teamHearts: 3,
+  myRoomScore: 0,
+  answered: false,
+  returnTo: null,       // screen to return to from answer sheet
+  pollTimer: null
+};
+
+// Persistent storage helpers
+async function storeGet(key, shared=false) {
+  try { const r = await window.storage.get(key, shared); return r ? JSON.parse(r.value) : null; }
+  catch(e) { return null; }
+}
+async function storeSet(key, val, shared=false) {
+  try { await window.storage.set(key, JSON.stringify(val), shared); return true; }
+  catch(e) { return false; }
+}
+async function storeDel(key, shared=false) {
+  try { await window.storage.delete(key, shared); } catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showLoading(v) { document.getElementById('loading').classList.toggle('show', v); }
+function toast(msg, type='green', dur=2800) {
+  const t = document.getElementById('toast');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+function genCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({length:4}, () => chars[Math.floor(Math.random()*chars.length)]).join('');
+}
+function genId() { return Math.random().toString(36).slice(2,10); }
+
+// Lobby panels
+function showCreatePanel() { hidePanels(); document.getElementById('create-panel').style.display='block'; }
+function showJoinPanel()   { hidePanels(); document.getElementById('join-panel').style.display='block'; }
+function showSoloPanel()   { hidePanels(); document.getElementById('solo-panel').style.display='block'; }
+function hidePanels() {
+  ['create-panel','join-panel','solo-panel'].forEach(id => document.getElementById(id).style.display='none');
+}
+
+// Animate monitor
+(function() {
+  let v = 98;
+  setInterval(() => {
+    v = Math.max(70, Math.min(140, v + (Math.random()-0.5)*6));
+    const el = document.getElementById('monitor-val');
+    if (el) el.textContent = Math.round(v);
+  }, 2000);
+})();
+
+// ═══════════════════════════════════════════════════════
+//  SOLO MODE
+// ═══════════════════════════════════════════════════════
+function startSolo() {
+  const name = document.getElementById('solo-name').value.trim();
+  if (!name) { toast('Enter your name', 'amber'); return; }
+  S.mode = 'solo'; S.isSolo = true; S.myName = name;
+  S.myId = genId(); S.isHost = true;
+  S.completedRooms = []; S.roomScores = {}; S.teamHearts = 3;
+  hidePanels();
+  showScreen('game');
+  renderGameHub();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MULTIPLAYER — CREATE ROOM
+// ═══════════════════════════════════════════════════════
+async function createRoom() {
+  const name = document.getElementById('create-name').value.trim();
+  if (!name) { toast('Enter your name', 'amber'); return; }
+  showLoading(true);
+  const code = genCode();
+  const myId = genId();
+  const avatar = AVATARS[Math.floor(Math.random()*AVATARS.length)];
+  const teamName = document.getElementById('create-team').value.trim() || 'Clinical Team';
+
+  const roomData = {
+    code, teamName,
+    hostId: myId,
+    players: { [myId]: { id:myId, name, avatar, score:0, joined:Date.now() } },
+    gameStarted: false,
+    completedRooms: [],
+    teamHearts: 3,
+    currentRoomId: null,
+    currentQ: 0,
+    answers: {},   // { playerId: { qKey, isCorrect, ts } }
+    created: Date.now()
+  };
+
+  await storeSet(`room:${code}`, roomData, true);
+  S = { ...S, mode:'multi', isSolo:false, roomCode:code, myId, myName:name, isHost:true,
+        completedRooms:[], roomScores:{}, teamHearts:3 };
+
+  showLoading(false);
+  showWaiting(roomData);
+  startPolling();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MULTIPLAYER — JOIN ROOM
+// ═══════════════════════════════════════════════════════
+async function joinRoom() {
+  const name = document.getElementById('join-name').value.trim();
+  const rawCode = document.getElementById('join-code').value.trim().toUpperCase();
+  if (!name) { toast('Enter your name', 'amber'); return; }
+  if (rawCode.length !== 4) { toast('Enter a 4-letter code', 'amber'); return; }
+  showLoading(true);
+
+  const roomData = await storeGet(`room:${rawCode}`, true);
+  if (!roomData) { showLoading(false); toast('Room not found — check the code', 'red', 3500); return; }
+  if (Object.keys(roomData.players).length >= 6) { showLoading(false); toast('Room is full (6/6)', 'red'); return; }
+  if (roomData.gameStarted) { showLoading(false); toast('Game already in progress', 'amber'); return; }
+
+  const myId = genId();
+  const avatar = AVATARS[Object.keys(roomData.players).length % AVATARS.length];
+  roomData.players[myId] = { id:myId, name, avatar, score:0, joined:Date.now() };
+  await storeSet(`room:${rawCode}`, roomData, true);
+
+  S = { ...S, mode:'multi', isSolo:false, roomCode:rawCode, myId, myName:name, isHost:false,
+        completedRooms:[], roomScores:{}, teamHearts:3 };
+  showLoading(false);
+  showWaiting(roomData);
+  startPolling();
+}
+
+// ═══════════════════════════════════════════════════════
+//  WAITING ROOM
+// ═══════════════════════════════════════════════════════
+function showWaiting(roomData) {
+  document.getElementById('wait-title').textContent = roomData.teamName || 'Waiting Room';
+  document.getElementById('wait-code').textContent = roomData.code;
+  showScreen('waiting');
+  renderWaitingPlayers(roomData);
+}
+
+function renderWaitingPlayers(roomData) {
+  const players = Object.values(roomData.players).sort((a,b)=>a.joined-b.joined);
+  document.getElementById('player-count').textContent = players.length;
+  const grid = document.getElementById('players-grid');
+  grid.innerHTML = players.map((p,i) => `
+    <div class="player-slot filled">
+      <div class="player-avatar">${p.avatar}</div>
+      <div class="player-name">${p.name}${p.id===S.myId?' (You)':''}</div>
+      <div class="player-badge${p.id===roomData.hostId?' host':''}">
+        ${p.id===roomData.hostId?'⭐ Host':'Player '+(i+1)}
+      </div>
+    </div>`).join('') +
+    Array.from({length: Math.max(0, 6-players.length)}, (_,i) => `
+    <div class="player-slot empty">
+      <div class="player-avatar">👤</div>
+      <div class="player-name">Waiting...</div>
+      <div class="player-badge">Open slot</div>
+    </div>`).join('');
+
+  const btnArea = document.getElementById('start-btn-area');
+  if (S.isHost) {
+    btnArea.innerHTML = players.length >= 1
+      ? `<button class="btn btn-primary" onclick="hostStartGame()">🚀 Start Game (${players.length} player${players.length>1?'s':''})</button>`
+      : `<button class="btn btn-primary" style="opacity:.5; cursor:not-allowed;" disabled>Need at least 1 player</button>`;
+  } else {
+    btnArea.innerHTML = `<div style="font-size:13px; color:var(--text2); text-align:center; padding:1rem;">Waiting for the host to start the game...</div>`;
+  }
+}
+
+async function hostStartGame() {
+  showLoading(true);
+  const roomData = await storeGet(`room:${S.roomCode}`, true);
+  if (!roomData) { showLoading(false); toast('Room error', 'red'); return; }
+  roomData.gameStarted = true;
+  roomData.completedRooms = [];
+  roomData.teamHearts = 3;
+  roomData.currentRoomId = null;
+  roomData.currentQ = 0;
+  roomData.answers = {};
+  await storeSet(`room:${S.roomCode}`, roomData, true);
+  showLoading(false);
+  loadGameFromRoom(roomData);
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(S.roomCode).then(() => toast('Code copied! 📋', 'green'));
+}
+
+// ═══════════════════════════════════════════════════════
+//  POLLING — sync multiplayer state
+// ═══════════════════════════════════════════════════════
+function startPolling() {
+  stopPolling();
+  S.pollTimer = setInterval(pollRoom, 2000);
+}
+function stopPolling() {
+  if (S.pollTimer) { clearInterval(S.pollTimer); S.pollTimer = null; }
+}
+
+async function pollRoom() {
+  if (S.isSolo || !S.roomCode) return;
+  const roomData = await storeGet(`room:${S.roomCode}`, true);
+  if (!roomData) return;
+
+  const curScreen = document.querySelector('.screen.active')?.id;
+
+  // Sync team hearts
+  S.teamHearts = roomData.teamHearts;
+
+  // Waiting room: update player list, detect game start
+  if (curScreen === 'waiting') {
+    renderWaitingPlayers(roomData);
+    if (roomData.gameStarted && !S.isHost) {
+      // Non-host: sync local completed rooms
+      S.completedRooms = roomData.completedRooms || [];
+      loadGameFromRoom(roomData);
+    }
+    return;
+  }
+
+  // Game hub: sync completed rooms
+  if (curScreen === 'game') {
+    S.completedRooms = roomData.completedRooms || [];
+    S.teamHearts = roomData.teamHearts;
+    renderGameHub();
+    return;
+  }
+
+  // Question screen: sync answer states
+  if (curScreen === 'qscreen') {
+    syncAnswerTracker(roomData);
+    return;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  GAME HUB
+// ═══════════════════════════════════════════════════════
+function loadGameFromRoom(roomData) {
+  S.completedRooms = roomData.completedRooms || [];
+  S.teamHearts = roomData.teamHearts;
+  showScreen('game');
+  renderGameHub();
+}
+
+function renderGameHub() {
+  // Top bar
+  document.getElementById('game-room-label').textContent = S.isSolo ? 'SOLO' : `ROOM ${S.roomCode}`;
+  document.getElementById('game-team-label').textContent = S.myName + "'s Game";
+  const h = S.teamHearts;
+  document.getElementById('top-hearts').textContent = '❤️'.repeat(h) + '🖤'.repeat(3-h);
+  const totalScore = Object.values(S.roomScores).reduce((a,b)=>a+b,0);
+  document.getElementById('top-score').textContent = totalScore;
+
+  // Scoreboard strip
+  renderScoreboardStrip();
+
+  // Room grid
+  const grid = document.getElementById('room-grid-game');
+  grid.innerHTML = ROOMS.map((room, i) => {
+    const isComplete = S.completedRooms.includes(room.id);
+    const isLocked = i > 0 && !S.completedRooms.includes(ROOMS[i-1].id);
+    let statusLabel = isComplete ? 'Completed' : isLocked ? 'Locked' : 'Available';
+    let statusClass = isComplete ? 'rs-done' : isLocked ? 'rs-locked' : 'rs-open';
+    let cardClass = isComplete ? 'completed' : isLocked ? 'locked' : '';
+    return `<div class="rcard ${room.color} ${cardClass}" onclick="${isLocked ? '' : `enterRoom('${room.id}')`}">
+      <div class="rcard-eye">${room.icon} ${isComplete?'✓ ':isLocked?'🔒 ':''}${room.subtitle}</div>
+      <div class="rcard-name">${room.name}</div>
+      <div class="rcard-desc">${room.desc}</div>
+      <div class="rcard-foot">
+        <span>${room.questions.length} challenges</span>
+        <span class="rcard-status ${statusClass}">${statusLabel}${isComplete && S.roomScores[room.id] ? ' · '+S.roomScores[room.id]+'pts' : ''}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function renderScoreboardStrip() {
+  const strip = document.getElementById('scoreboard-strip');
+  if (S.isSolo) {
+    const total = Object.values(S.roomScores).reduce((a,b)=>a+b,0);
+    strip.innerHTML = `<div class="sb-player me">
+      <div class="sb-avatar">🧑‍⚕️</div>
+      <div class="sb-info"><div class="sb-name">${S.myName} (You)</div><div class="sb-score">${total} pts</div></div>
+    </div>`;
+    return;
+  }
+  const roomData = await storeGet(`room:${S.roomCode}`, true);
+  if (!roomData) return;
+  const players = Object.values(roomData.players).sort((a,b)=>b.score-a.score);
+  strip.innerHTML = players.map(p => `
+    <div class="sb-player${p.id===S.myId?' me':''}">
+      <div class="sb-avatar">${p.avatar}</div>
+      <div class="sb-info">
+        <div class="sb-name">${p.name}${p.id===S.myId?' (You)':''}</div>
+        <div class="sb-score">${p.score} pts</div>
+      </div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  ENTER ROOM
+// ═══════════════════════════════════════════════════════
+async function enterRoom(roomId) {
+  const room = ROOMS.find(r => r.id === roomId);
+  S.currentRoomId = roomId;
+  S.currentQ = 0;
+  S.myRoomScore = 0;
+  S.answered = false;
+
+  if (!S.isSolo) {
+    // Sync team hearts from server; reset per-room
+    const roomData = await storeGet(`room:${S.roomCode}`, true);
+    if (roomData) {
+      S.teamHearts = roomData.teamHearts;
+      // Reset answers for this room
+      roomData.answers = {};
+      roomData.currentRoomId = roomId;
+      roomData.currentQ = 0;
+      await storeSet(`room:${S.roomCode}`, roomData, true);
+    }
+  } else {
+    S.teamHearts = 3;
+  }
+
+  document.getElementById('q-room-name').textContent = room.name;
+  document.getElementById('q-room-sub').textContent = room.subtitle;
+  renderQHearts();
+  renderQDots(room);
+  showScreen('qscreen');
+  renderQuestion();
+}
+
+function renderQHearts() {
+  const h = S.teamHearts;
+  document.getElementById('q-hearts').innerHTML = '❤️'.repeat(h) + '🖤'.repeat(3-h);
+}
+function renderQDots(room) {
+  document.getElementById('q-dots').innerHTML = room.questions.map((_,i) =>
+    `<div class="pdot${i===0?' active':''}" id="qpdot-${i}"></div>`).join('');
+}
+function updateQDots() {
+  const room = ROOMS.find(r => r.id === S.currentRoomId);
+  room.questions.forEach((_,i) => {
+    const d = document.getElementById(`qpdot-${i}`);
+    if(d) d.className = 'pdot' + (i===S.currentQ?' active':i<S.currentQ?' done':'');
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  QUESTION RENDERING
+// ═══════════════════════════════════════════════════════
+function renderQuestion() {
+  const room = ROOMS.find(r => r.id === S.currentRoomId);
+  const q = room.questions[S.currentQ];
+  S.answered = false;
+  updateQDots();
+
+  // Answered tracker
+  const at = document.getElementById('answered-tracker');
+  at.innerHTML = `<span style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);">Answered:</span>
+    <span class="at-pip" id="atpip-${S.myId}"></span>`;
+
+  const area = document.getElementById('q-area');
+  if (q.type === 'mc') {
+    area.innerHTML = `<div class="q-card">
+      <div class="q-meta">
+        <span class="q-num-label">Q ${S.currentQ+1} / ${room.questions.length}</span>
+        <span class="q-pts-badge">+${q.pts} pts</span>
+      </div>
+      ${q.scenario ? `<div class="q-scenario">📋 ${q.scenario}</div>` : ''}
+      <div class="q-text">${q.q}</div>
+      <div class="opts">${q.opts.map((o,i) => `
+        <button class="opt-btn" id="opt-${i}" onclick="selectAnswer(${i})">
+          <span class="opt-letter">${String.fromCharCode(65+i)}</span>${o}
+        </button>`).join('')}
+      </div>
+      <div id="fb-area"></div>
+    </div>
+    <button class="btn-next-q" id="btn-nq" onclick="nextQ()">Continue →</button>`;
+  } else {
+    area.innerHTML = `<div class="q-card">
+      <div class="q-meta">
+        <span class="q-num-label">Dosage Calc ${S.currentQ+1} / ${room.questions.length}</span>
+        <span class="q-pts-badge">+${q.pts} pts</span>
+      </div>
+      <div class="q-scenario">💊 ${q.scenario}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="formula-block"><strong>Formula:</strong><br>${q.formula}</div>
+      <div class="dosage-row">
+        <input type="number" step="0.01" class="dosage-inp" id="dinp" placeholder="Answer"/>
+        <span class="dosage-unit">${q.unit}</span>
+        <button class="btn-submit-dose" onclick="checkDose()">Submit →</button>
+      </div>
+      <div id="fb-area"></div>
+    </div>
+    <button class="btn-next-q" id="btn-nq" onclick="nextQ()">Continue →</button>`;
+    document.getElementById('dinp').addEventListener('keypress', e => { if(e.key==='Enter') checkDose(); });
+  }
+
+  if (!S.isSolo) pollRoom();
+}
+
+// ═══════════════════════════════════════════════════════
+//  ANSWERING
+// ═══════════════════════════════════════════════════════
+async function selectAnswer(idx) {
+  if (S.answered) return;
+  S.answered = true;
+  const room = ROOMS.find(r => r.id === S.currentRoomId);
+  const q = room.questions[S.currentQ];
+  const correct = idx === q.ans;
+
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+  document.getElementById(`opt-${idx}`).classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) document.getElementById(`opt-${q.ans}`).classList.add('correct');
+
+  await processAnswer(correct, q.pts);
+}
+
+async function checkDose() {
+  if (S.answered) return;
+  const room = ROOMS.find(r => r.id === S.currentRoomId);
+  const q = room.questions[S.currentQ];
+  const val = parseFloat(document.getElementById('dinp').value);
+  if (isNaN(val)) { toast('Enter a number', 'amber'); return; }
+  S.answered = true;
+  document.getElementById('dinp').disabled = true;
+  const correct = Math.abs(val - q.ans) <= q.tolerance;
+  await processAnswer(correct, q.pts, val);
+}
+
+async function processAnswer(correct, pts, userVal=null) {
+  const room = ROOMS.find(r => r.id === S.currentRoomId);
+  const q = room.questions[S.currentQ];
+  const qKey = `${S.currentRoomId}_${S.currentQ}`;
+
+  let earnedPts = 0;
+  let firstCorrect = false;
+
+  if (S.isSolo) {
+    if (correct) { earnedPts = pts; S.myRoomScore += pts; }
+    else { S.teamHearts = Math.max(0, S.teamHearts - 1); }
+    renderQHearts();
+  } else {
+    // Multiplayer: check if anyone already got it correct
+    const roomData = await storeGet(`room:${S.roomCode}`, true);
+    if (roomData) {
+      const existingCorrect = Object.values(roomData.answers).some(a => a.qKey === qKey && a.isCorrect);
+      if (correct) {
+        earnedPts = existingCorrect ? Math.floor(pts * 0.5) : pts; // 50% if not first
+        firstCorrect = !existingCorrect;
+        S.myRoomScore += earnedPts;
+        // Update player score
+        if (roomData.players[S.myId]) roomData.players[S.myId].score = (roomData.players[S.myId].score||0) + earnedPts;
+      } else {
+        roomData.teamHearts = Math.max(0, (roomData.teamHearts||3) - 1);
+      }
+      // Record my answer
+      if (!roomData.answers) roomData.answers = {};
+      roomData.answers[S.myId] = { qKey, isCorrect: correct, ts: Date.now(), earned: earnedPts };
+      S.teamHearts = roomData.teamHearts;
+      await storeSet(`room:${S.roomCode}`, roomData, true);
+      renderQHearts();
+    }
+  }
+
+  // Show feedback
+  const fb = document.getElementById('fb-area');
+  fb.innerHTML = `<div class="feedback-box ${correct ? 'fb-correct' : 'fb-wrong'}">
+    ${correct ? '✅ Correct! ' : `❌ ${userVal !== null ? `Your answer: ${userVal}. Correct: ${q.ans} ${q.unit}. ` : 'Incorrect. '}`}${q.explain}
+  </div>
+  ${firstCorrect ? '<div class="first-badge">⚡ First Correct! Full points earned</div>' : ''}
+  ${correct && !firstCorrect && !S.isSolo ? '<div class="first-badge" style="background:var(--blue-dim);border-color:var(--blue);color:var(--blue);">✓ Correct! 50% points (not first)</div>' : ''}`;
+
+  document.getElementById('btn-nq').classList.add('vis');
+
+  if (S.teamHearts === 0 && !correct) {
+    setTimeout(async () => {
+      toast('No hearts! Room restarting...', 'red', 2000);
+      if (!S.isSolo) {
+        const rd = await storeGet(`room:${S.roomCode}`, true);
+        if (rd) { rd.teamHearts = 3; await storeSet(`room:${S.roomCode}`, rd, true); }
+      }
+      setTimeout(() => enterRoom(S.currentRoomId), 2000);
+    }, 1000);
+  }
+}
+
+function syncAnswerTracker(roomData) {
+  if (!roomData || !roomData.answers) return;
+  const room = ROOMS.find(r => r.id === S.currentRoomId);
+  if (!room) return;
+  const qKey = `${S.currentRoomId}_${S.currentQ}`;
+  const players = Object.values(roomData.players);
+  const at = document.getElementById('answered-tracker');
+  if (!at) return;
+  at.innerHTML = `<span style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);">Answered:</span>` +
+    players.map(p => {
+      const ans = roomData.answers?.[p.id];
+      const hasAnswered = ans && ans.qKey === qKey;
+      return `<span title="${p.name}" style="display:inline-flex;align-items:center;gap:3px;margin-right:4px;">
+        <span class="at-pip ${hasAnswered ? 'answered' : ''}"></span>
+        <span style="font-size:11px;color:var(--text3);">${p.name.split(' ')[0]}</span>
+      </span>`;
+    }).join('');
+  // Update scoreboard
+  renderScoreboardStrip();
+}
+
+// ═══════════════════════════════════════════════════════
+//  NEXT QUESTION / ROOM COMPLETE
+// ═══════════════════════════════════════════════════════
+async function nextQ() {
+  const room = ROOMS.find(r => r.id === S.currentRoomId);
+  if (S.currentQ < room.questions.length - 1) {
+    S.currentQ++;
+    // Reset per-question answers in shared state
+    if (!S.isSolo) {
+      const rd = await storeGet(`room:${S.roomCode}`, true);
+      if (rd) { rd.answers = {}; rd.currentQ = S.currentQ; await storeSet(`room:${S.roomCode}`, rd, true); }
+    }
+    renderQuestion();
+  } else {
+    await completeRoom();
+  }
+}
+
+function backToHub() { showScreen('game'); renderGameHub(); }
+
+async function completeRoom() {
+  const room = ROOMS.find(r => r.id === S.currentRoomId);
+  if (!S.completedRooms.includes(room.id)) {
+    S.completedRooms.push(room.id);
+    S.roomScores[room.id] = S.myRoomScore;
+
+    if (!S.isSolo) {
+      const rd = await storeGet(`room:${S.roomCode}`, true);
+      if (rd) {
+        if (!rd.completedRooms.includes(room.id)) rd.completedRooms.push(room.id);
+        rd.teamHearts = 3; // restore hearts for next room
+        await storeSet(`room:${S.roomCode}`, rd, true);
+      }
+      S.teamHearts = 3;
+    }
+  }
+
+  // Room complete screen
+  document.getElementById('rc-sub').textContent = `You completed "${room.name}"!`;
+
+  // Per-player scores (solo or multi)
+  let scoresHtml = '';
+  if (S.isSolo) {
+    scoresHtml = `<div class="rc-player-score winner">
+      <div class="rc-ps-name">🧑‍⚕️ ${S.myName}</div>
+      <div class="rc-ps-val">${S.myRoomScore}</div>
+    </div>`;
+  } else {
+    const rd = await storeGet(`room:${S.roomCode}`, true);
+    if (rd) {
+      const sorted = Object.values(rd.players).sort((a,b)=>b.score-a.score);
+      scoresHtml = sorted.map((p,i) => `<div class="rc-player-score${i===0?' winner':''}">
+        <div class="rc-ps-name">${p.avatar} ${p.name}</div>
+        <div class="rc-ps-val">${p.score}</div>
+      </div>`).join('');
+    }
+  }
+  document.getElementById('rc-scores').innerHTML = scoresHtml;
+
+  // Key facts
+  document.getElementById('kf-box').innerHTML = `<div class="kf-title">📚 Key Clinical Facts — ${room.name}</div>
+    <ul class="kf-list">${room.keyfacts.map(f=>`<li>${f}</li>`).join('')}</ul>`;
+
+  // Next room btn
+  const idx = ROOMS.findIndex(r => r.id === S.currentRoomId);
+  const btn = document.getElementById('btn-next-room');
+  if (idx < ROOMS.length - 1) {
+    btn.style.display = 'inline-block';
+    btn.textContent = `Next: ${ROOMS[idx+1].name} →`;
+  } else {
+    btn.style.display = 'none';
+  }
+
+  showScreen('rcomplete');
+
+  if (S.completedRooms.length === ROOMS.length) {
+    setTimeout(showFinal, 1800);
+  }
+}
+
+function goNextRoom() {
+  const idx = ROOMS.findIndex(r => r.id === S.currentRoomId);
+  if (idx < ROOMS.length - 1) enterRoom(ROOMS[idx+1].id);
+}
+
+async function showFinal() {
+  let podiumHtml = '';
+  const medals = ['🥇','🥈','🥉'];
+  if (S.isSolo) {
+    const total = Object.values(S.roomScores).reduce((a,b)=>a+b,0);
+    podiumHtml = `<div class="podium-item">
+      <div class="podium-rank">🥇</div>
+      <div class="podium-name">${S.myName}</div>
+      <div class="podium-score">${total}</div>
+    </div>`;
+  } else {
+    const rd = await storeGet(`room:${S.roomCode}`, true);
+    if (rd) {
+      Object.values(rd.players).sort((a,b)=>b.score-a.score).slice(0,3).forEach((p,i) => {
+        podiumHtml += `<div class="podium-item">
+          <div class="podium-rank">${medals[i]||'🏅'}</div>
+          <div class="podium-name">${p.avatar} ${p.name}</div>
+          <div class="podium-score">${p.score}</div>
+        </div>`;
+      });
+    }
+  }
+  document.getElementById('final-podium').innerHTML = podiumHtml;
+  showScreen('final');
+  stopPolling();
+}
+
+// ═══════════════════════════════════════════════════════
+//  LOBBY / RESET
+// ═══════════════════════════════════════════════════════
+function goLobby() {
+  stopPolling();
+  S = { mode:'solo', isSolo:true, roomCode:null, myId:null, myName:'',
+        isHost:false, completedRooms:[], roomScores:{}, currentRoomId:null,
+        currentQ:0, teamHearts:3, myRoomScore:0, answered:false,
+        returnTo:null, pollTimer:null };
+  hidePanels();
+  showScreen('lobby');
+}
+
+// ═══════════════════════════════════════════════════════
+//  ANSWER SHEET
+// ═══════════════════════════════════════════════════════
+function openAnswerSheet(returnTo) {
+  S.returnTo = returnTo || document.querySelector('.screen.active')?.id || 'lobby';
+  buildAnswerSheetTabs();
+  showScreen('answersheet');
+}
+function closeAnswerSheet() {
+  showScreen(S.returnTo || 'lobby');
+}
+function buildAnswerSheetTabs() {
+  const bar = document.getElementById('as-tabs');
+  bar.innerHTML = ROOMS.map((room,i) =>
+    `<button class="as-tab${i===0?' active':''}" onclick="showAsTab(${i})">${room.icon} ${room.name.split(' ').slice(0,2).join(' ')}</button>`
+  ).join('') + `<button class="as-tab" onclick="showAsTab(-1)">📐 All Formulas</button>`;
+  renderAsContent(0);
+}
+function showAsTab(idx) {
+  document.querySelectorAll('.as-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  renderAsContent(idx);
+}
+function renderAsContent(idx) {
+  const cont = document.getElementById('as-content');
+  if (idx === -1) {
+    // All dosage formulas page
+    const dosageQs = ROOMS.flatMap(room => room.questions.filter(q=>q.type==='dosage').map(q=>({room,q})));
+    cont.innerHTML = `<div class="as-section-header">📐 All Weight-Based Dosage Formulas</div>` +
+      dosageQs.map(({room,q},i) => `<div class="as-q-item">
+        <div class="as-q-meta">${room.icon} ${room.name} &nbsp;•&nbsp; Dosage Calculation &nbsp;•&nbsp; ${q.pts} pts</div>
+        <div class="as-q-scenario">💊 ${q.scenario}</div>
+        <div class="as-q-text">${q.q}</div>
+        <div class="as-formula-block"><strong>Formula:</strong><br>${q.formula}</div>
+        <div class="as-answer-box">✓ Answer: ${q.ans} ${q.unit}</div>
+        <div class="as-rationale">${q.explain}</div>
+      </div>`).join('');
+    return;
+  }
+  const room = ROOMS[idx];
+  cont.innerHTML = `
+    <div class="as-section-header">${room.icon} ${room.name} <span class="tag tag-green">${room.subtitle}</span></div>
+    <div class="as-keyfacts">
+      <h4>📚 Key Clinical Facts</h4>
+      <ul>${room.keyfacts.map(f=>`<li>${f}</li>`).join('')}</ul>
+    </div>
+    ${room.questions.map((q,qi) => {
+      if (q.type === 'mc') {
+        return `<div class="as-q-item">
+          <div class="as-q-meta">Question ${qi+1} of ${room.questions.length} &nbsp;•&nbsp; ${q.pts} pts &nbsp;•&nbsp; Multiple Choice</div>
+          ${q.scenario ? `<div class="as-q-scenario">📋 ${q.scenario}</div>` : ''}
+          <div class="as-q-text">${q.q}</div>
+          <ul class="as-opts-list">${q.opts.map((o,i)=>`<li class="${i===q.ans?'correct':''}">${String.fromCharCode(65+i)}. ${o}${i===q.ans?' ← Correct':''}</li>`).join('')}</ul>
+          <div class="as-rationale"><strong style="color:var(--green);">Rationale:</strong> ${q.explain}</div>
+        </div>`;
+      } else {
+        return `<div class="as-q-item">
+          <div class="as-q-meta">Question ${qi+1} of ${room.questions.length} &nbsp;•&nbsp; ${q.pts} pts &nbsp;•&nbsp; ⚖️ Weight-Based Dosage Calculation</div>
+          <div class="as-q-scenario">💊 ${q.scenario}</div>
+          <div class="as-q-text">${q.q}</div>
+          <div class="as-formula-block"><strong>Formula:</strong><br>${q.formula}</div>
+          <div class="as-answer-box">✓ Correct Answer: ${q.ans} ${q.unit}</div>
+          <div class="as-rationale"><strong style="color:var(--green);">Step-by-step:</strong> ${q.explain}</div>
+        </div>`;
+      }
+    }).join('')}
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1.25rem;margin-top:1rem;">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--text2);">🎯 Practice Tip</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.6;">Practice these questions until you can answer each without the rationale. For dosage calculations, always write each step explicitly. In clinical practice: always verify insulin with a second nurse, check renal function before renally-cleared drugs, and never hesitate to question an unsafe-seeming order.</div>
+    </div>`;
+}
+</script>
+</body>
+</html>
